@@ -41,7 +41,7 @@ Open **How to use & notes** → **About this app** for the version, build time (
 2. Open it in a modern browser, or use the GitHub Pages version.
 3. Paste a web URL or local file path.
 4. Optionally add a note and choose how long to keep it.
-5. Select **Add**.
+5. Select **Add**. The **Active** and **All** filters show their item counts.
 
 Core list features work as a local HTML file. The floating window uses the Document Picture-in-Picture API, which requires a supported **secure context (HTTPS)**. For that feature, use the GitHub Pages version or another supported HTTPS host.
 
@@ -100,7 +100,7 @@ Legacy entries whose `expiresAt` value is `session` are automatically moved to t
 
 ## Floating window
 
-When `window.documentPictureInPicture` is available in a secure context, **Floating window** opens a compact always-on-top view containing active items.
+When `window.documentPictureInPicture` is available in a secure context, **More → Floating window** opens a compact always-on-top view containing active items.
 
 The floating view can:
 
@@ -111,7 +111,7 @@ The floating view can:
 - remove items
 - add a URL or path as a tab-session item
 
-If the API is unavailable, the button is disabled and the normal list remains fully usable.
+The menu shows the floating-window action only when the browser supports it.
 
 ## Privacy and offline behavior
 

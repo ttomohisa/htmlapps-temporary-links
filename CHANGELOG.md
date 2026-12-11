@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Flatten the phone form and list, put Paste beside the URL, and show counts on the filters. Move the floating-window action into More on supported browsers.
+- スマホの追加フォームと一覧を区切り線で整理し、貼り付けをURL欄の右側、件数をフィルターに配置。フローティング表示は対応時のみ「その他」に表示。
+
 - Adopt the Browser Kitty source, build, verification and PR structure. The readable HTML now builds alongside an offline gzip self-extracting variant. Version increases on main publish the tested downloads with checksums.
 - Browser Kitty共通の編集・検証・配布構成を導入。通常版と自己展開版の生成、PRでの動作確認、バージョン更新時の自動リリースに対応。
 

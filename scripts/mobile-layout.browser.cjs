@@ -69,6 +69,10 @@ async function check(browser, file, language, width, height, touch = false) {
   const context = await browser.newContext({
     viewport: { width, height }, locale: language, reducedMotion: 'reduce', hasTouch: touch,
   });
+  if (touch) {
+    // Desktop Chromium emulating a phone otherwise still exposes its desktop PiP API.
+    await context.addInitScript(() => { Object.defineProperty(window, 'documentPictureInPicture', {value: undefined}); });
+  }
   const page = await context.newPage();
   const errors = [], requests = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -96,10 +100,31 @@ async function check(browser, file, language, width, height, touch = false) {
     if (await badge.isVisible()) await fits(badge, width, height);
     assert.equal(await page.locator('#footerVersion').textContent(), 'v' + version);
     assert.equal(await page.locator('footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-temporary-links');
+    const menu = page.locator('#moreTools');
+    const pip = menu.locator('#pipButton');
+    assert.equal(await pip.isVisible(), false);
+    await menu.locator('summary').click();
+    const supportsPip = await page.evaluate(() => isSecureContext && typeof window.documentPictureInPicture?.requestWindow === 'function');
+    if (touch) assert.equal(supportsPip, false);
+    assert.equal(await pip.isVisible(), supportsPip);
+    assert.equal(await menu.locator('#exportButton').isVisible(), true);
+    await page.keyboard.press('Escape');
+
+    const url = await page.locator('#urlInput').boundingBox();
+    const paste = await page.locator('#pasteButton').boundingBox();
+    assert.ok(paste.x >= url.x + url.width - 1 && paste.y < url.y + url.height && paste.y + paste.height > url.y);
+    assert.ok(paste.height >= 44 && paste.x + paste.width <= width);
     await page.locator('#urlInput').fill('https://example.com/synthetic');
     await page.locator('#noteInput').fill('Synthetic layout check');
     await page.locator('#addButton').click();
     assert.match(await page.locator('#list').innerText(), /Synthetic layout check/);
+    assert.equal(await page.locator('[data-filter="active"] #activeCount').innerText(), '1');
+    assert.equal(await page.locator('[data-filter="all"] #allCount').innerText(), '1');
+    await page.locator('[data-filter="done"]').click();
+    assert.equal(await page.locator('[data-filter="done"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#list .item-card').count(), 0);
+    await page.locator('[data-filter="all"] span').first().click();
+    assert.equal(await page.locator('#list .item-card').count(), 1);
     await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 

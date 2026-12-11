@@ -277,6 +277,18 @@ for (const event of [{ key: 'Enter', isComposing: true }, { key: 'Enter', keyCod
   });
 }
 
+test('floating action follows browser capability and secure context after rendering', () => {
+  const h = launch();
+  const button = h.document.querySelector('#pipButton');
+  assert.equal(button.hidden, true);
+  h.window.isSecureContext = true;
+  h.app.render();
+  assert.equal(button.hidden, false);
+  h.window.documentPictureInPicture = {};
+  h.app.toggleLanguage();
+  assert.equal(button.hidden, true);
+});
+
 test('floating-window Add uses the same composition guard and still adds normally to the session', async () => {
   const h = launch(); h.window.isSecureContext = true; await h.app.openFloating();
   const input = h.pip.document.querySelector('#pipUrl'); input.value = '/資料.txt';
