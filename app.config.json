@@ -3,7 +3,7 @@
   "name": "Temporary Links",
   "nameJa": "Temporary Links",
   "slug": "temporary-links",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Keep temporary web links, local paths and notes in your browser.",
   "descriptionJa": "作業中に使うWebリンク、ローカルパス、メモをブラウザー内で一時保存します。",
   "defaultLanguage": "auto",

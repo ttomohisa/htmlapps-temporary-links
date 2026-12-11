@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -36,7 +37,11 @@ def package():
     regular.write_bytes(readable)
     compressed.write_bytes(wrapper)
     contents = {"index.html": readable, "index.self-extract.html": wrapper}
-    for filename in ["README.md", "README.ja.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"]:
+    for filename in [
+        "README.md", "README.ja.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md",
+        "APP_SPEC.md", "VERIFY_OFFLINE.md", "docs/ARCHITECTURE.md", "docs/PR_PREVIEW_SECURITY.md",
+        "assets/social-preview.png",
+    ]:
         contents[filename] = (ROOT / filename).read_bytes()
     contents["RELEASE.json"] = (json.dumps(meta, indent=2) + "\n").encode()
     with ZipFile(bundle, "w") as archive:
@@ -47,5 +52,30 @@ def package():
     (output / "SHA256SUMS.txt").write_bytes(sums.encode("ascii"))
 
 
+def verify():
+    config = json.loads((ROOT / "app.config.json").read_text(encoding="utf-8"))
+    tag = "v" + config["version"]
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    stem = f"htmlapps-temporary-links-{tag}"
+    output = ROOT / "release"
+    bundle = output / f"{stem}.zip"
+    with ZipFile(bundle) as archive:
+        meta = json.loads(archive.read("RELEASE.json"))
+        if meta["commit"] != sha or meta["tag"] != tag:
+            raise ValueError("ZIP does not match the tested commit and version")
+        readable = archive.read("index.html")
+        if hashlib.sha256(readable).hexdigest() != meta["htmlSha256"]:
+            raise ValueError("Incorrect HTML digest in RELEASE.json")
+        for suffix, member in [(".html", "index.html"), (".self-extract.html", "index.self-extract.html")]:
+            if archive.read(member) != (output / (stem + suffix)).read_bytes():
+                raise ValueError(f"ZIP and individual download differ: {member}")
+        if archive.testzip() is not None:
+            raise ValueError("Damaged ZIP member")
+
+
 if __name__ == "__main__":
-    package()
+    if sys.argv[1:] == []:
+        package()
+    elif sys.argv[1:] != ["--verify"]:
+        raise SystemExit("Usage: package-release.py [--verify]")
+    verify()

@@ -77,10 +77,15 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS.txt
+          python ../scripts/package-release.py --verify
           stem="htmlapps-temporary-links-$TAG"
           assets=("$stem.html" "$stem.self-extract.html" "$stem.zip" SHA256SUMS.txt)
           state=$(gh release view "$TAG" --json isDraft,targetCommitish 2>/dev/null || true)
           if [[ -n "$state" && $(jq -r .isDraft <<< "$state") == false ]]; then
+            if [[ $(git rev-parse "refs/tags/$TAG^{commit}") != "$GITHUB_SHA" ]]; then
+              echo "::error::$TAG is already published from a different commit."
+              exit 1
+            fi
             echo "$TAG is already published."
             exit 0
           fi

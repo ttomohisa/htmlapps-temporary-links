@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-11
 
 - Flatten the phone form and list, put Paste beside the URL, and show counts on the filters. Move the floating-window action into More on supported browsers.
 - スマホの追加フォームと一覧を区切り線で整理し、貼り付けをURL欄の右側、件数をフィルターに配置。フローティング表示は対応時のみ「その他」に表示。
@@ -11,7 +11,20 @@
 - Move the version from the header into About and the desktop footer. About includes the UTC build time and license details. Shorten the introduction and hide the local-processing badge on phones.
 - 冒頭の見出しを削除し、説明を一文に短縮。ヘッダーのバージョンを「アプリ情報」とPCのフッターに移し、スマホでは「完全ローカル処理」を非表示に。
 
-### Added
+### Fixed
+
+- Keep drafts and failed changes visible when browser storage is unavailable. Save changes to the owning store and refresh persistent links after changes in another tab.
+- Preserve legacy session links when migration cannot write to session storage. Recover from an unsupported saved language.
+- Include referenced documentation and the README image in the offline ZIP.
+
+## 1.0.5 - 2026-10-11
+
+- Lock background page scrolling only while Help or Edit is a native modal, preserving the existing inner scroll areas and dismissal behavior.
+- Keep the decorative shield, link handling, storage, exports, clipboard, floating window and network policy unchanged.
+- Add Japanese/English dialog-scrolling guidance, modal-only CSS guards and repeated Help dismissal regressions to the existing Node.js test suite.
+- 使い方・編集のモーダル表示中だけ背景ページのスクロールを固定し、既存の内部スクロールと閉じる操作を維持。日英の説明と回帰テストを追加。
+
+### Previously shipped editing and export changes
 
 - Choose all items or current filtered/search results for Markdown export, with localized count and filename previews. The choice is page-only; empty current results cannot silently export all items.
 
@@ -21,18 +34,9 @@
 - Preserve edit drafts on storage failure and protect against floating-window completion/removal races.
 - Add Japanese/English edit help and dependency-free Node.js behavior tests in the PR preview workflow.
 
-### Fixed
-
 - Share URL validation between Add and Edit so malformed web/file URLs cannot be added while valid local references stay supported.
 - Ignore IME composition Enter (including keyCode 229) in main/floating Add and Edit, preserving drafts until a normal Enter.
 - Clean up temporary anchors/object URLs when download initiation throws, report the error, and describe successful initiation without claiming a completed disk save.
-
-## 1.0.5 - 2026-10-11
-
-- Lock background page scrolling only while Help or Edit is a native modal, preserving the existing inner scroll areas and dismissal behavior.
-- Keep the decorative shield, link handling, storage, exports, clipboard, floating window and network policy unchanged.
-- Add Japanese/English dialog-scrolling guidance, modal-only CSS guards and repeated Help dismissal regressions to the existing Node.js test suite.
-- 使い方・編集のモーダル表示中だけ背景ページのスクロールを固定し、既存の内部スクロールと閉じる操作を維持。日英の説明と回帰テストを追加。
 
 ## 1.0.4 - 2026-10-10
 

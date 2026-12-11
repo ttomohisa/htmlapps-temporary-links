@@ -43,7 +43,9 @@ Open **How to use & notes** → **About this app** for the version, build time (
 4. Optionally add a note and choose how long to keep it.
 5. Select **Add**. The **Active** and **All** filters show their item counts.
 
-Core list features work as a local HTML file. The floating window uses the Document Picture-in-Picture API, which requires a supported **secure context (HTTPS)**. For that feature, use the GitHub Pages version or another supported HTTPS host.
+For the ZIP download, extract it and open `index.html`. Core list features work offline. The floating window requires a supported browser and a secure context, such as the GitHub Pages site.
+
+If adding fails because browser storage is full or blocked, the URL and note stay in the form. After a bulk deletion, items that could not be removed stay in the list so you can retry.
 
 ## Editing a reference
 
