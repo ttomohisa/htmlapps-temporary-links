@@ -13,3 +13,9 @@ Before opening a pull request:
 7. Remove sensitive URLs, file paths, tokens, hostnames, and personal data from screenshots or reproduction steps.
 
 The floating-window feature should be tested separately in a supported HTTPS environment because Document Picture-in-Picture availability is browser- and context-dependent.
+
+## Build and review
+
+Edit `src/index.template.html`, then run `./build-standalone.ps1` from PowerShell to refresh the tracked download. Run `./scripts/check-repository.ps1` with Node.js 24. It checks the generated copy, the gzip payload and the behavior suite. For browser checks follow [VERIFY_OFFLINE.md](VERIFY_OFFLINE.md).
+
+For a release, increase the stable version in `app.config.json`, rebuild, and update CHANGELOG.md in the same PR. A merge to main with the increased version starts the release workflow.

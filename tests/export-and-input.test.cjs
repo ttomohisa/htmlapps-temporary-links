@@ -329,15 +329,12 @@ test('scope and preview remain coherent after adding and clearing records repeat
   }
 });
 
-test('distribution stays a single self-contained app and CI discovers the whole test suite', () => {
+test('distribution stays self-contained and the Pages root opens the named app', () => {
   const path = require('node:path');
   const root = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(root, /location\.replace\('temporary-links\.html'\)/);
   assert.match(root, /content="0;url=temporary-links\.html"/);
   assert.match(html, /connect-src 'none'/); assert.doesNotMatch(html, /<script[^>]+src=/);
-  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/preview.yml'), 'utf8');
-  assert.match(workflow, /run: node --test\s*\n/);
-  assert.match(workflow, /Copy-Item -LiteralPath "\.\/temporary-links\.html" -Destination "\.\/preview-dist\/temporary-links\.html"/);
 });
 
 test('hidden accessible description never claims a non-empty or all-items export is empty', () => {

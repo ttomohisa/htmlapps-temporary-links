@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Adopt the Browser Kitty source, build, verification and PR structure. The readable HTML now builds alongside an offline gzip self-extracting variant. Version increases on main publish the tested downloads with checksums.
+- Browser Kitty共通の編集・検証・配布構成を導入。通常版と自己展開版の生成、PRでの動作確認、バージョン更新時の自動リリースに対応。
+
+- Hide only the informational footer in the existing smartphone layout; keep controls and desktop visibility unchanged.
+
+### Added
+
+- Choose all items or current filtered/search results for Markdown export, with localized count and filename previews. The choice is page-only; empty current results cannot silently export all items.
+
+- Edit existing URL/path and note from the main list, including completed and expired items.
+- Keep item identity, retention, completion, order, storage ownership and Add drafts when editing.
+- Validate changed destinations, preserve or clear clipboard titles appropriately, and synchronize search/export/floating references.
+- Preserve edit drafts on storage failure and protect against floating-window completion/removal races.
+- Add Japanese/English edit help and dependency-free Node.js behavior tests in the PR preview workflow.
+
+### Fixed
+
+- Share URL validation between Add and Edit so malformed web/file URLs cannot be added while valid local references stay supported.
+- Ignore IME composition Enter (including keyCode 229) in main/floating Add and Edit, preserving drafts until a normal Enter.
+- Clean up temporary anchors/object URLs when download initiation throws, report the error, and describe successful initiation without claiming a completed disk save.
+
 ## 1.0.5 - 2026-10-11
 
 - Lock background page scrolling only while Help or Edit is a native modal, preserving the existing inner scroll areas and dismissal behavior.
@@ -21,26 +44,6 @@
 - Added a genuine English screenshot from the v1.0.2 PR preview using a synthetic example.com reference and sample note.
 - Added explicit standalone-output and existing network-blocking metadata for catalog health checks.
 - Kept application behavior, entrypoints, and network permissions unchanged.
-
-## Unreleased
-
-- Hide only the informational footer in the existing smartphone layout; keep controls and desktop visibility unchanged.
-
-### Added
-
-- Choose all items or current filtered/search results for Markdown export, with localized count and filename previews. The choice is page-only; empty current results cannot silently export all items.
-
-- Edit existing URL/path and note from the main list, including completed and expired items.
-- Keep item identity, retention, completion, order, storage ownership and Add drafts when editing.
-- Validate changed destinations, preserve or clear clipboard titles appropriately, and synchronize search/export/floating references.
-- Preserve edit drafts on storage failure and protect against floating-window completion/removal races.
-- Add Japanese/English edit help and dependency-free Node.js behavior tests in the PR preview workflow.
-
-### Fixed
-
-- Share URL validation between Add and Edit so malformed web/file URLs cannot be added while valid local references stay supported.
-- Ignore IME composition Enter (including keyCode 229) in main/floating Add and Edit, preserving drafts until a normal Enter.
-- Clean up temporary anchors/object URLs when download initiation throws, report the error, and describe successful initiation without claiming a completed disk save.
 
 ## 1.0.1 - 2026-10-07
 

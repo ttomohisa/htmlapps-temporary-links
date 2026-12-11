@@ -6,16 +6,17 @@ const cfg={"slug": "temporary-links", "file": "temporary-links.html", "bp": 560,
 const evidence=path.resolve('test-results/mobile-layout');
 async function bounds(locator,width,height,label,vertical=true){const r=await locator.boundingBox();assert.ok(r&&r.x>=-1&&r.x+r.width<=width+1&&(!vertical||(r.y>=-1&&r.y+r.height<=height+1)),label+': visible controls fit '+JSON.stringify(r));}
 async function main(){
- fs.mkdirSync(evidence,{recursive:true});const browser=await chromium.launch();
+ fs.mkdirSync(evidence,{recursive:true});const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
  try{
   const cases=[];for(const language of ['ja','en'])for(const [width,height]of [[1360,900],[cfg.bp+1,568],[cfg.bp,568],[320,568],[393,252]])cases.push({file:cfg.file,language,width,height});
-  if(cfg.slug!=='temporary-links'){cases.push({file:'dist/index.self-extract.html',language:'en',width:360,height:640});cases.push({file:cfg.slug+'.html',language:'ja',width:1360,height:900});}
-  if(cfg.slug==='video-compressor')cases.push({file:'dist/index.mt.html',language:'en',width:360,height:640});
+  cases.push({file:'dist/index.self-extract.html',language:'en',width:360,height:640});
+  cases.push({file:'dist/site/index.html',language:'ja',width:1360,height:900});
   for(const {file,language,width,height}of cases){
    const context=await browser.newContext({viewport:{width,height},locale:language,reducedMotion:'reduce'}),page=await context.newPage(),errors=[],requests=[],label=`${file} ${language} ${width}x${height}`;
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
    try{
     await page.goto(pathToFileURL(path.resolve(file)).href);await page.locator('#helpButton').waitFor();
+    if(file==='dist/site/index.html')assert.equal(page.url(),pathToFileURL(path.resolve('dist/site/temporary-links.html')).href);
     if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#languageButton').click();
     const badge=page.locator('[data-i18n="'+cfg.badge+'"]');assert.equal((await badge.textContent()).trim(),language==='ja'?'完全ローカル処理':'Fully local processing');
     if(await badge.isVisible())await bounds(badge,width,height,label,false);
