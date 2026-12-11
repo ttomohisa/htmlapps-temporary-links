@@ -5,7 +5,8 @@
 - Adopt the Browser Kitty source, build, verification and PR structure. The readable HTML now builds alongside an offline gzip self-extracting variant. Version increases on main publish the tested downloads with checksums.
 - Browser Kitty共通の編集・検証・配布構成を導入。通常版と自己展開版の生成、PRでの動作確認、バージョン更新時の自動リリースに対応。
 
-- Hide only the informational footer in the existing smartphone layout; keep controls and desktop visibility unchanged.
+- Move the version from the header into About and the desktop footer. About includes the UTC build time and license details. Shorten the introduction and hide the local-processing badge on phones.
+- 冒頭の見出しを削除し、説明を一文に短縮。ヘッダーのバージョンを「アプリ情報」とPCのフッターに移し、スマホでは「完全ローカル処理」を非表示に。
 
 ### Added
 

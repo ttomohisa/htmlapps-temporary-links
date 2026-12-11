@@ -11,6 +11,11 @@ test('app metadata describes the existing standalone output and network policy',
   assert.equal(config.build?.output, 'temporary-links.html');
   assert.equal(config.build?.blockRuntimeNetwork, true);
   assert.match(config.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
-  assert.ok(read(config.build.output).includes(`v${config.version}</span>`));
-  assert.match(read('temporary-links.html'), /connect-src 'none'/);
+  const html = read(config.build.output);
+  assert.ok(html.includes(`id="buildVersion">${config.version}</dd>`));
+  assert.ok(html.includes(`id="footerVersion">v${config.version}</span>`));
+  const builtAt = html.match(/id="builtAt">(\d{4}-\d\d-\d\d \d\d:\d\d) UTC<\/dd>/)[1];
+  const iso = builtAt.replace(' ', 'T') + ':00.000Z';
+  assert.equal(new Date(iso).toISOString(), iso);
+  assert.match(html, /connect-src 'none'/);
 });

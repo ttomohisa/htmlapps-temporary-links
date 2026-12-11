@@ -85,19 +85,6 @@
     .brand-mark > svg { width:100%; height:100%; display: block; }
     .brand-copy { min-width: 0; }
     .brand-name { margin: 0; font-size: 17px; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; }
-    .version-badge {
-      display: inline-flex;
-      align-items: center;
-      margin-left: 7px;
-      padding: 1px 6px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--muted);
-      background: var(--surface-muted);
-      font-size: 11px;
-      font-weight: 650;
-      vertical-align: 2px;
-    }
     .brand-meta { margin: 2px 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
     .language-button {
@@ -124,16 +111,14 @@
     .header-icon-button:hover { color: var(--text); }
     .header-icon-button svg { width: 20px; height: 20px; display: block; }
     .main { width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(14px, 2.8vw, 30px) 54px; }
-    .page-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 0 2px 18px; }
-    .page-intro h1 { margin: 0; font-size: clamp(21px, 3vw, 26px); line-height: 1.3; letter-spacing: -.025em; }
-    .page-intro p { margin: 5px 0 0; max-width: 760px; color: var(--muted); font-size: 13px; }
+    .page-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 2px 18px; }
+    .page-intro p { margin: 0; max-width: 760px; color: var(--muted); font-size: 13px; }
     .local-badge {
       display: inline-flex;
       align-items: center;
       gap: 7px;
       flex: 0 0 auto;
-      margin-top: 3px;
-      padding: 7px 0;
+      padding: 2px 0;
       border: 0;
       border-radius: 0;
       color: var(--accent);
@@ -298,7 +283,21 @@
     .item-actions .button { min-height: 31px; padding: 4px 9px; font-size: 11px; }
     .empty { padding: 36px 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
     .empty strong { display: block; margin-bottom: 3px; color: var(--text); font-size: 13px; }
-    .footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 34px; color: var(--muted); font-size: 12px; }
+    .footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 32px; color: var(--muted); font-size: 12px; }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .footer-meta { display: flex; align-items: center; gap: 8px; }
+    .footer-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+    .footer-link:hover { text-decoration: underline; }
+    .footer-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .footer-link svg { width: 15px; height: 15px; }
     .toast {
       position: fixed;
       right: 18px;
@@ -328,6 +327,9 @@
       color: var(--text);
       box-shadow: var(--shadow-md);
     }
+    #helpDialog[open] { display: flex; flex-direction: column; }
+    #helpDialog .dialog-header { flex: none; }
+    #helpDialog .dialog-body { min-height: 0; overscroll-behavior: contain; }
     dialog::backdrop { background: rgba(15, 17, 14, .52); backdrop-filter: blur(4px); }
     .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
     .dialog-header h2 { margin: 0; font-size: 17px; }
@@ -341,6 +343,64 @@
     .dialog-body p { margin: 8px 0 0; }
     .dialog-body ul, .dialog-body ol { margin: 8px 0 0; padding-left: 22px; }
     .dialog-body li + li { margin-top: 7px; }
+    .build-details {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      margin-top: 22px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .build-details > summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 2px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text);
+    }
+    .build-details > summary::-webkit-details-marker { display: none; }
+    .build-details > summary:hover { color: var(--accent); }
+    .about-icon { width: 19px; height: 19px; flex: 0 0 auto; color: var(--accent); }
+    .about-chevron { width: 16px; height: 16px; flex: 0 0 auto; margin-left: auto; color: var(--muted); }
+    .build-details[open] .about-chevron { transform: rotate(180deg); }
+    .about-list { margin: 0; padding: 0 2px 10px; }
+    .about-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: 8px 14px; padding: 11px 0; }
+    .about-row + .about-row { border-top: 1px solid var(--line); }
+    .about-row dt { color: var(--muted); font-size: 12px; }
+    .about-row dd {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .about-row dd#buildVersion { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .about-row dd#builtAt { font-size: 12px; font-variant-numeric: tabular-nums; }
+    .license-details { border: 0; border-radius: 0; background: transparent; border-top: 1px solid var(--line); }
+    .license-details > summary {
+      min-height: 44px;
+      padding: 12px 2px;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .license-text, .dialog-body .license-text {
+      margin: 0 0 14px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
     .edit-fields { display: grid; gap: 8px; }
     .edit-fields label { margin-top: 8px; font-size: 13px; font-weight: 700; }
     .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -365,8 +425,6 @@
     .pip-empty { padding: 18px 8px; color: var(--muted); font-size: 11px; text-align: center; }
 
     @media (max-width: 820px) {
-      .page-intro { align-items: stretch; flex-direction: column; gap: 10px; }
-      .local-badge { align-self: flex-start; }
       .workspace-head, .list-head { align-items: stretch; flex-direction: column; }
       .list-controls { align-items: flex-start; }
       .filter-cluster { flex: 1 1 100%; }
@@ -399,7 +457,12 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
-    @media (max-width: 560px) { body > .footer { display: none; } }
+    @media (max-width: 930px) {
+      body > .footer { display: none; }
+    }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) {
+      .local-badge { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -408,7 +471,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">__HEADER_SVG__</div>
         <div class="brand-copy">
-          <p class="brand-name">Temporary Links <span class="version-badge">v__APP_VERSION__</span></p>
+          <h1 class="brand-name">Temporary Links</h1>
           <p class="brand-meta" data-i18n="brandMeta">単一HTML・ローカル保存・フローティング表示</p>
         </div>
       </div>
@@ -422,16 +485,13 @@
   </header>
 
   <main class="main">
-    <section class="page-intro" aria-labelledby="heroTitle">
-      <div>
-        <h1 id="heroTitle" data-i18n="introTitle">作業中のリンクを、一時置き。</h1>
-        <p data-i18n="lead">Web URLやローカルパスを必要な間だけ保存。タブを増やさず、作業中の参照先をまとめておけます。</p>
-      </div>
+    <div class="page-intro">
+      <p data-i18n="lead">リンクやファイルパスを一時保存できます。</p>
       <div class="local-badge">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
         <span data-i18n="localBadge">完全ローカル処理</span>
       </div>
-    </section>
+    </div>
 
     <section class="workspace" aria-labelledby="addTitle">
       <div class="workspace-head">
@@ -519,7 +579,15 @@
     </section>
   </main>
 
-  <footer class="footer">Temporary Links · MIT License · <span data-i18n="footerText">データはブラウザー内で完結</span></footer>
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-meta"><span id="footerVersion">v__APP_VERSION__</span><span aria-hidden="true">·</span><span>MIT License</span></div>
+      <a class="footer-link" href="__REPOSITORY_URL__" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <dialog id="editDialog" aria-labelledby="editTitle" aria-describedby="editHelp">
@@ -570,6 +638,27 @@
         <li data-i18n="helpPrivacy3">ブラウザーのサイトデータを削除すると保存内容も消えます。必要な一覧はMarkdownとして保存してください。</li>
       </ul>
       <p class="dialog-note" data-i18n="helpOffline">アプリ本体は単一HTMLです。通常機能はローカルファイルでも使えますが、フローティング表示は対応する安全なコンテキストが必要です。</p>
+      <details class="build-details">
+        <summary>
+          <svg class="about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="buildInfo">アプリ情報</span>
+          <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <dl class="about-list">
+          <div class="about-row"><dt data-i18n="appVersion">バージョン</dt><dd id="buildVersion">__APP_VERSION__</dd></div>
+          <div class="about-row"><dt data-i18n="appLicense">ライセンス</dt><dd>MIT License</dd></div>
+          <div class="about-row"><dt data-i18n="builtAt">生成日時</dt><dd id="builtAt">__BUILT_AT_UTC__</dd></div>
+        </dl>
+        <details class="license-details">
+          <summary data-i18n="licenseTextTitle">ライセンス全文</summary>
+          <pre class="license-text" id="appLicenseText">__APP_LICENSE_TEXT__</pre>
+        </details>
+        <details class="license-details">
+          <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
+          <p class="license-text" data-i18n="libraryNote">通常版に外部ライブラリはありません。自己展開版は Browser Kitty のHTML展開ツール（MIT License）を使用しています。</p>
+          <pre class="license-text">__LOADER_LICENSE_TEXT__</pre>
+        </details>
+      </details>
     </div>
   </dialog>
 
@@ -577,7 +666,6 @@
     (() => {
       'use strict';
 
-      const VERSION = '__APP_VERSION__';
       const KEYS = {
         persistent: 'temporary-links-v1',
         session: 'temporary-links-session-v2',
@@ -586,8 +674,7 @@
       const translations = {
         ja: {
           brandMeta: '単一HTML・ローカル保存・フローティング表示',
-          introTitle: '作業中のリンクを、一時置き。',
-          lead: 'Web URLやローカルパスを必要な間だけ保存。タブを増やさず、作業中の参照先をまとめておけます。',
+          lead: 'リンクやファイルパスを一時保存できます。',
           localBadge: '完全ローカル処理', languageTarget: '英語に切り替え',
           addTitle: 'リンクを追加', addBody: 'URLまたはファイルパスを貼り付け、必要ならメモと保持期間を指定します。',
           urlLabel: 'URLまたはファイルパス', urlPlaceholder: 'https://... / C:\\work\\file.xlsx / \\\\server\\share\\file.xlsx',
@@ -600,9 +687,12 @@
           filterKicker: '表示フィルタ', filterTitle: '見たい項目に切り替える', filterBody: '使用中・完了・期限切れをここで切り替え、下の検索でさらに絞り込めます。',
           filterActive: '使用中', filterAll: 'すべて', filterDone: '完了', filterExpired: '期限切れ',
           openFloating: 'フローティング表示', floatingOpen: 'フローティング表示中', exportMarkdown: 'Markdown保存', clearDone: '完了を削除', clearExpired: '期限切れを削除', clearAll: 'すべて削除',
-          footerText: 'データはブラウザー内で完結', helpTitle: '使い方と注意事項', close: '閉じる',
+          helpTitle: '使い方と注意事項', close: '閉じる',
           helpBasicsTitle: '基本操作', helpStep1: 'URLまたはローカルパスを入力し、必要ならメモと保持期間を指定して「追加」を押します。', helpStep2: 'Webリンクは「開く」、ローカルパスは「パスをコピー」などから利用します。', helpStep3: '使用中・すべて・完了・期限切れで絞り込み、不要になった項目は削除できます。',
 
+          buildInfo: 'アプリ情報', appVersion: 'バージョン', appLicense: 'ライセンス', builtAt: '生成日時',
+          licenseTextTitle: 'ライセンス全文', thirdPartyTitle: '使用ライブラリ・ライセンス',
+          libraryNote: '通常版に外部ライブラリはありません。自己展開版は Browser Kitty のHTML展開ツール（MIT License）を使用しています。',
           helpFloatingTitle: 'フローティング表示', helpFloatingBody: '対応ブラウザーのHTTPSページでは、使用中の項目を常に手前に表示する小さなウィンドウで開けます。非対応環境では通常のリスト機能をそのまま使えます。',
           helpLocalTitle: 'ローカルパス', helpLocalBody: '通常のWebページから任意のローカルファイルを直接開くことはブラウザー制約の影響を受けるため、パス・フォルダー・ファイル名のコピーを提供します。',
           helpPrivacyTitle: '保存とプライバシー', helpPrivacy1: 'リンク、パス、メモはブラウザー内のlocalStorage / sessionStorageに保存され、このアプリから送信されません。', helpPrivacy2: '「このタブを閉じるまで」はsessionStorageを使うため、タブを閉じると消えます。', helpPrivacy3: 'ブラウザーのサイトデータを削除すると保存内容も消えます。必要な一覧はMarkdownとして保存してください。', helpOffline: 'アプリ本体は単一HTMLです。通常機能はローカルファイルでも使えますが、フローティング表示は対応する安全なコンテキストが必要です。',
@@ -627,8 +717,7 @@
         },
         en: {
           brandMeta: 'Single HTML · Local storage · Floating window',
-          introTitle: 'A temporary shelf for links in progress.',
-          lead: 'Keep web URLs and local paths only as long as you need them, without leaving a pile of tabs open.',
+          lead: 'Save links and file paths temporarily.',
           localBadge: 'Fully local processing', languageTarget: 'Switch to Japanese',
           addTitle: 'Add a link', addBody: 'Paste a URL or file path, then optionally add a note and retention period.',
           urlLabel: 'URL or file path', urlPlaceholder: 'https://... / C:\\work\\file.xlsx / \\\\server\\share\\file.xlsx',
@@ -638,9 +727,12 @@
           activeStat: 'Active', allStat: 'All', filterLabel: 'View', moreActions: 'More', searchLabel: 'Search list', searchPlaceholder: 'Search title, URL, path, or note',
           filterActive: 'Active', filterAll: 'All', filterDone: 'Done', filterExpired: 'Expired',
           openFloating: 'Floating window', floatingOpen: 'Floating window open', exportMarkdown: 'Save Markdown', clearDone: 'Clear done', clearExpired: 'Clear expired', clearAll: 'Clear all',
-          footerText: 'Your data stays in the browser', helpTitle: 'How to use & notes', close: 'Close',
+          helpTitle: 'How to use & notes', close: 'Close',
           helpBasicsTitle: 'Basics', helpStep1: 'Enter a URL or local path, optionally choose a note and retention period, then press Add.', helpStep2: 'Open web links directly. For local paths, use the copy actions for the path, folder, or file name.', helpStep3: 'Filter by Active, All, Done, or Expired, and remove items when you no longer need them.',
 
+          buildInfo: 'About this app', appVersion: 'Version', appLicense: 'License', builtAt: 'Built at',
+          licenseTextTitle: 'Full license text', thirdPartyTitle: 'Third-party library & license',
+          libraryNote: 'The standard HTML uses no external libraries. The self-extracting edition uses the Browser Kitty HTML loader (MIT License).',
           helpFloatingTitle: 'Floating window', helpFloatingBody: 'On a supported browser over HTTPS, active items can be shown in a small always-on-top window. The normal list continues to work when this capability is unavailable.',
           helpLocalTitle: 'Local paths', helpLocalBody: 'Because normal web pages are restricted from opening arbitrary local files, the app provides copy actions for the path, parent folder, and file name instead.',
           helpPrivacyTitle: 'Storage & privacy', helpPrivacy1: 'Links, paths, and notes are stored in localStorage / sessionStorage in your browser and are not sent by this app.', helpPrivacy2: 'Until this tab closes uses sessionStorage, so those items disappear when the tab is closed.', helpPrivacy3: 'Clearing browser site data also removes saved items. Save a Markdown copy if you need to keep the list.', helpOffline: 'The app itself is one HTML file. Core features work as a local file, while the floating window requires a supported secure context.',

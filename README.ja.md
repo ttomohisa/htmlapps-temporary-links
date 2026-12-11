@@ -13,6 +13,8 @@
 - [htmlapps-temporary-links](https://ttomohisa.github.io/htmlapps-temporary-links/)
 - [temporary-links.html](https://ttomohisa.github.io/htmlapps-temporary-links/temporary-links.html) の直接URLも利用できます。
 
+「使い方と注意事項」→「アプリ情報」で、バージョン、生成日時（UTC）、ライセンス全文を確認できます。PCのフッターにはバージョン、ライセンス名、GitHubへのリンクがあります。
+
 ## 主な機能
 
 - `temporary-links.html` 1ファイルで動作

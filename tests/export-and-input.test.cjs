@@ -383,7 +383,7 @@ for (const stage of ['Blob', 'createObjectURL', 'createElement', 'href', 'downlo
 
 
 // Removing target attributes, localizing EN/JA itself, resetting state on language
-// changes, or reverting the single patch release must fail these regressions.
+// changes must fail these regressions.
 test('header uses stable EN/JA targets and localized target, privacy and Help text', () => {
   const h = launch();
   const language = h.document.querySelector('#languageButton');
@@ -433,9 +433,16 @@ test('language roundtrip preserves saved references, edit/add drafts, view and e
   }
 });
 
-test('single-file release advances to the modal-scroll patch', () => {
-  assert.equal(html.match(/class="version-badge">([^<]+)<\/span>/)?.[1], 'v1.0.5');
-  assert.match(source, /const VERSION = '1\.0\.5';/);
+test('the app name is the only page heading and the lead switches languages', () => {
+  assert.equal((html.match(/<h1\b/g) || []).length, 1);
+  assert.match(html, /<header[^>]*>[\s\S]*?<h1 class="brand-name">Temporary Links<\/h1>/);
+  const header = html.match(/<header\b[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /v\d+\.\d+\.\d+/);
+  const h = launch();
+  const lead = h.document.querySelectorAll('[data-i18n]').find(node => node.dataset.i18n === 'lead');
+  assert.equal(lead.textContent, 'Save links and file paths temporarily.');
+  h.document.querySelector('#languageButton').click();
+  assert.equal(lead.textContent, 'リンクやファイルパスを一時保存できます。');
 });
 
 test('Help omits layout implementation commentary in both languages', () => {

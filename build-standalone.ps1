@@ -13,8 +13,15 @@ if ($config.build.output -cne 'temporary-links.html' -or !$config.build.blockRun
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $svg = [IO.File]::ReadAllText((Join-Path $root 'assets/favicon.svg'), $utf8).Trim()
 $html = [IO.File]::ReadAllText((Join-Path $root 'src/index.template.html'), $utf8)
+$appLicense = [IO.File]::ReadAllText((Join-Path $root 'LICENSE'), $utf8).TrimEnd()
+$notices = [IO.File]::ReadAllText((Join-Path $root 'THIRD_PARTY_NOTICES.md'), $utf8)
+$loaderLicense = [regex]::Match($notices, '(?ms)^MIT License\r?\n.*$')
+if (!$loaderLicense.Success) { throw 'Missing loader license in THIRD_PARTY_NOTICES.md.' }
 $values = @{
   '__APP_VERSION__' = $config.version
+  '__APP_LICENSE_TEXT__' = [Net.WebUtility]::HtmlEncode($appLicense)
+  '__LOADER_LICENSE_TEXT__' = [Net.WebUtility]::HtmlEncode($loaderLicense.Value.TrimEnd())
+  '__REPOSITORY_URL__' = 'https://github.com/' + [Uri]::EscapeDataString($config.repository.owner) + '/' + [Uri]::EscapeDataString($config.repository.name)
   '__HEADER_SVG__' = $svg
   '__FAVICON_URI__' = 'data:image/svg+xml,' + [Uri]::EscapeDataString($svg)
 }
@@ -22,11 +29,22 @@ foreach ($token in $values.Keys) {
   if (!$html.Contains($token)) { throw "Missing template placeholder: $token" }
   $html = $html.Replace($token, $values[$token])
 }
+# Keep the generation time of an identical checked-in HTML, including in CI.
+$download = Join-Path $root $config.build.output
+$builtAt = [DateTime]::UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'", [Globalization.CultureInfo]::InvariantCulture)
+if (!$html.Contains('__BUILT_AT_UTC__')) { throw 'Missing build time in the template.' }
+if (Test-Path -LiteralPath $download) {
+  $previous = [IO.File]::ReadAllText($download, $utf8)
+  $stamp = [regex]::Match($previous, '<dd id="builtAt">([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC)</dd>')
+  if ($stamp.Success -and $html.Replace('__BUILT_AT_UTC__', $stamp.Groups[1].Value) -ceq $previous) {
+    $builtAt = $stamp.Groups[1].Value
+  }
+}
+$html = $html.Replace('__BUILT_AT_UTC__', $builtAt)
 $dist = Join-Path $root 'dist'
 [void][IO.Directory]::CreateDirectory($dist)
 $readable = Join-Path $dist 'index.html'
 [IO.File]::WriteAllText($readable, $html, $utf8)
-$download = Join-Path $root $config.build.output
 if ($Check) {
   if (!(Test-Path -LiteralPath $download) -or
       [Convert]::ToBase64String([IO.File]::ReadAllBytes($download)) -cne [Convert]::ToBase64String($utf8.GetBytes($html))) {

@@ -13,6 +13,8 @@ Temporary Links is intentionally not a permanent bookmark manager. It is a tempo
 - [htmlapps-temporary-links](https://ttomohisa.github.io/htmlapps-temporary-links/)
 - Available at [temporary-links.html](https://ttomohisa.github.io/htmlapps-temporary-links/temporary-links.html).
 
+Open **How to use & notes** → **About this app** for the version, build time (UTC) and license details. The desktop footer shows the version, license and GitHub link.
+
 ## Highlights
 
 - Single self-contained `temporary-links.html`
