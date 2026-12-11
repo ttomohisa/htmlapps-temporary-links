@@ -1,0 +1,1354 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Temporary Links</title>
+  <meta name="description" content="作業中だけ必要なWebリンクやローカルパスを、ブラウザー内に一時保存する単一HTMLツール。">
+  <link rel="icon" href="__FAVICON_URI__">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #ffffff;
+      --surface-muted: #f0f0ed;
+      --surface-hover: #e9e9e5;
+      --text: #20211f;
+      --muted: #666963;
+      --line: #dadbd6;
+      --line-strong: #bfc1ba;
+      --accent: #16624f;
+      --accent-hover: #0e503f;
+      --accent-soft: #e1f0ea;
+      --danger: #b3261e;
+      --danger-soft: #fce8e6;
+      --warn: #8a5b00;
+      --warn-soft: #fff5d6;
+      --focus: #4d8bc7;
+      --shadow-sm: 0 1px 2px rgba(25, 28, 24, .08), 0 1px 6px rgba(25, 28, 24, .04);
+      --shadow-md: 0 12px 34px rgba(25, 28, 24, .10);
+      --radius: 12px;
+      --header-height: 66px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--bg); scroll-behavior: smooth; }
+    html:has(dialog:modal), body:has(dialog:modal) { overflow: hidden; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
+      outline-offset: 2px;
+    }
+    .app-header {
+      position: sticky;
+      z-index: 30;
+      top: 0;
+      min-height: var(--header-height);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(16px) saturate(1.2);
+    }
+    .header-inner {
+      width: min(1180px, 100%);
+      min-height: var(--header-height);
+      margin: 0 auto;
+      padding: 10px clamp(14px, 2.8vw, 30px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius:25%;
+      background:transparent;
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-mark > svg { width:100%; height:100%; display: block; }
+    .brand-copy { min-width: 0; }
+    .brand-name { margin: 0; font-size: 17px; line-height: 1.2; letter-spacing: .01em; white-space: nowrap; }
+    .brand-meta { margin: 2px 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .language-button {
+      min-width: 0;
+      padding: 5px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .02em;
+      cursor: pointer;
+    }
+    .language-button:hover { color: var(--text); }
+    .header-icon-button {
+      display: inline-grid;
+      place-items: center;
+      padding: 5px 1px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .header-icon-button:hover { color: var(--text); }
+    .header-icon-button svg { width: 20px; height: 20px; display: block; }
+    .main { width: min(1180px, 100%); margin: 0 auto; padding: 22px clamp(14px, 2.8vw, 30px) 54px; }
+    .page-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 2px 18px; }
+    .page-intro p { margin: 0; max-width: 760px; color: var(--muted); font-size: 13px; }
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      padding: 2px 0;
+      border: 0;
+      border-radius: 0;
+      color: var(--accent);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .local-badge svg { width: 15px; height: 15px; display: block; }
+    .workspace {
+      margin: 0 0 18px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    .workspace h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+    .field-grid { margin-top: 16px; }
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px 0 12px;
+      background: #f6f8f6;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .url-row:focus-within { border-color: var(--accent); }
+    #urlInput, #noteInput {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    #pasteButton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex: none;
+      min-height: 44px;
+      padding: 0 9px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    #pasteButton:hover { text-decoration: underline; }
+    .note-row { display: flex; align-items: flex-start; gap: 9px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+    .note-row svg { flex: none; margin-top: 14px; color: var(--muted); }
+    textarea#noteInput { field-sizing: content; min-height: 44px; max-height: 10rem; resize: vertical; line-height: 1.5; }
+    @supports (field-sizing: content) { textarea#noteInput { resize: none; } }
+    .field, select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #fbfbf9;
+      color: var(--text);
+      transition: border-color .16s ease, background .16s ease;
+    }
+    .field:hover, select:hover { border-color: var(--line-strong); }
+    textarea.field { min-height: 74px; resize: vertical; grid-column: 1 / -1; line-height: 1.6; }
+    .retention-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+    .retention-field { flex: 1 1 145px; min-width: 0; }
+    .retention-field label { display: block; color: var(--muted); font-size: 12px; }
+    #retentionSelect { display: block; width: auto; max-width: 100%; min-height: 44px; padding: 4px 4px 4px 0; border: 0; background: transparent; font-size: 14px; cursor: pointer; }
+    #addButton { min-width: 82px; min-height: 44px; border-radius: 7px; }
+    .button {
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .button:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: var(--accent); color: #fff; background: var(--accent); }
+    .button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .button.danger { color: var(--danger); }
+    .button.compact { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+    .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+    .input-hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .input-hint:empty { margin: 0; }
+    .input-hint.ok { color: var(--accent); }
+    .input-hint.error { color: var(--danger); }
+    .list-shell { padding-bottom: 16px; }
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 3px; border-bottom: 1px solid var(--line); }
+    .filter-button {
+      min-width: 44px;
+      min-height: 44px;
+      margin-bottom: -1px;
+      padding: 3px 2px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .filter-button:hover, .filter-button.active { color: var(--accent); }
+    .filter-button.active { border-bottom-color: var(--accent); font-weight: 700; }
+    .filter-count { margin-inline-start: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .more-tools { position: relative; flex: none; }
+    .more-tools > summary {
+      display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px;
+      list-style: none; color: var(--muted); font-size: 13px; cursor: pointer;
+    }
+    .more-tools > summary::-webkit-details-marker { display: none; }
+    .more-tools > summary:hover, .more-tools[open] > summary { color: var(--accent); }
+    .more-menu {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 7px);
+      right: 0;
+      width: 254px;
+      max-width: calc(100vw - 32px);
+      padding: 7px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      box-shadow: var(--shadow-md);
+      display: grid;
+      gap: 5px;
+    }
+    .more-menu .button { width: 100%; min-height: 34px; justify-content: flex-start; text-align: left; font-size: 11px; }
+    .export-tools { display: grid; gap: 6px; padding: 3px 3px 8px; border-bottom: 1px solid var(--line); }
+    .export-tools label { font-size: 11px; font-weight: 750; color: var(--muted); }
+    .export-tools .field { width: 100%; min-width: 0; min-height: 34px; font-size: 11px; }
+    .export-preview, .export-empty-hint { margin: 0; font-size: 10px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+    .export-preview span { display: block; }
+    .search-wrap { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); }
+    .search-wrap svg { flex: none; }
+    .search-wrap .field { min-width: 0; min-height: 44px; padding: 7px 2px; border: 0; border-radius: 0; background: transparent; }
+    .list { display: grid; gap: 10px; }
+
+    .item-card {
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      transition: border-color .16s ease, transform .16s ease;
+    }
+    .item-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .item-card.done { opacity: .64; }
+    .item-card.expired { border-color: color-mix(in srgb, var(--warn) 26%, var(--line)); }
+    .item-top { display: flex; align-items: flex-start; gap: 10px; }
+    .item-kind {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      color: var(--accent);
+    }
+    .item-kind svg { width: 16px; height: 16px; }
+    .item-main { min-width: 0; flex: 1; }
+    .item-title { display: inline-block; max-width: 100%; overflow-wrap: anywhere; color: var(--text); font-weight: 750; text-decoration: none; }
+    a.item-title:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .item-sub { margin-top: 2px; overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
+    .item-note { margin-top: 8px; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text); font-size: 13px; }
+    .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; color: var(--muted); font-size: 10px; }
+    .meta-warning { padding: 2px 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .item-actions .button { min-height: 31px; padding: 4px 9px; font-size: 11px; }
+    .empty { padding: 24px 4px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+    .empty strong { display: block; margin-bottom: 3px; color: var(--text); font-size: 13px; }
+    .footer { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(14px, 2.8vw, 30px) 32px; color: var(--muted); font-size: 12px; }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .footer-meta { display: flex; align-items: center; gap: 8px; }
+    .footer-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+    .footer-link:hover { text-decoration: underline; }
+    .footer-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .footer-link svg { width: 15px; height: 15px; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      max-width: min(360px, calc(100vw - 36px));
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { border-color: color-mix(in srgb, var(--danger) 32%, var(--line)); color: var(--danger); }
+    dialog {
+      width: min(640px, calc(100% - 28px));
+      max-height: min(760px, calc(100dvh - 28px));
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+    #helpDialog[open] { display: flex; flex-direction: column; }
+    #helpDialog .dialog-header { flex: none; }
+    #helpDialog .dialog-body { min-height: 0; overscroll-behavior: contain; }
+    dialog::backdrop { background: rgba(15, 17, 14, .52); backdrop-filter: blur(4px); }
+    .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .dialog-header h2 { margin: 0; font-size: 17px; }
+    .dialog-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
+    .dialog-close:hover { background: var(--surface-hover); }
+    .dialog-close svg { width: 17px; height: 17px; }
+    .dialog-body { padding: 20px 20px 28px; overflow: auto; max-height: calc(100dvh - 102px); }
+    .dialog-body h3 { margin: 25px 0 8px; padding-top: 19px; border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent); font-size: 14px; }
+    .dialog-body h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+    .dialog-body p, .dialog-body li { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .dialog-body p { margin: 8px 0 0; }
+    .dialog-body ul, .dialog-body ol { margin: 8px 0 0; padding-left: 22px; }
+    .dialog-body li + li { margin-top: 7px; }
+    .build-details {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      margin-top: 22px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .build-details > summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 10px 2px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text);
+    }
+    .build-details > summary::-webkit-details-marker { display: none; }
+    .build-details > summary:hover { color: var(--accent); }
+    .about-icon { width: 19px; height: 19px; flex: 0 0 auto; color: var(--accent); }
+    .about-chevron { width: 16px; height: 16px; flex: 0 0 auto; margin-left: auto; color: var(--muted); }
+    .build-details[open] .about-chevron { transform: rotate(180deg); }
+    .about-list { margin: 0; padding: 0 2px 10px; }
+    .about-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: 8px 14px; padding: 11px 0; }
+    .about-row + .about-row { border-top: 1px solid var(--line); }
+    .about-row dt { color: var(--muted); font-size: 12px; }
+    .about-row dd {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    .about-row dd#buildVersion { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .about-row dd#builtAt { font-size: 12px; font-variant-numeric: tabular-nums; }
+    .license-details { border: 0; border-radius: 0; background: transparent; border-top: 1px solid var(--line); }
+    .license-details > summary {
+      min-height: 44px;
+      padding: 12px 2px;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .license-text, .dialog-body .license-text {
+      margin: 0 0 14px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .edit-fields { display: grid; gap: 8px; }
+    .edit-fields label { margin-top: 8px; font-size: 13px; font-weight: 700; }
+    .edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    #editError { color: var(--danger); min-height: 20px; }
+    .dialog-note { margin-top: 12px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: 10px; background: var(--accent-soft); color: var(--text) !important; }
+    code { padding: 1px 5px; border-radius: 5px; background: var(--surface-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    body.pip { min-height: auto; background: var(--bg); }
+    body.pip .pip-shell { padding: 10px; }
+    .pip-panel { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .pip-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+    .pip-head strong { font-size: 13px; }
+    .pip-count { margin-left: auto; color: var(--muted); font-size: 10px; }
+    .pip-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-bottom: 9px; }
+    .pip-add .field { min-height: 34px; padding: 6px 8px; font-size: 11px; }
+    .pip-add .button { min-height: 34px; padding: 5px 9px; font-size: 11px; }
+    .pip-list { display: grid; gap: 6px; }
+    .pip-item { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    .pip-item-title { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: 11px; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+    .pip-item .button { min-height: 27px; padding: 2px 7px; font-size: 10px; }
+    .pip-empty { padding: 18px 8px; color: var(--muted); font-size: 11px; text-align: center; }
+
+    @media (max-width: 560px) {
+      :root { --header-height: 58px; }
+      .header-inner { padding-block: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius:25%; }
+      .brand-name { font-size: 15px; }
+      .brand-meta { display: none; }
+      .header-actions { gap: 11px; }
+      .main { padding-top: 18px; }
+    }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) {
+      body:not(.pip) { background: var(--surface); }
+      .main { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+      .page-intro { padding-inline: 0; }
+      .workspace { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+      .compose { padding-bottom: 20px; }
+      .list-shell { padding-top: 14px; border-top: 1px solid var(--line); }
+      .field-grid { margin-top: 12px; }
+      #urlInput, #noteInput, #searchInput, #retentionSelect { font-size: 16px; }
+      .list { gap: 0; }
+      .item-card { padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+      .item-card:hover { transform: none; }
+      .item-actions { gap: 0 12px; }
+      .item-actions .button { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 1px; border: 0; background: transparent; color: var(--accent); font-size: 12px; }
+      .item-actions .danger { color: var(--danger); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+    @media (max-width: 930px) {
+      body > .footer { display: none; }
+    }
+    @media (max-width: 767px), (pointer: coarse) and (max-height: 600px) {
+      .local-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">__HEADER_SVG__</div>
+        <div class="brand-copy">
+          <h1 class="brand-name">Temporary Links</h1>
+          <p class="brand-meta" data-i18n="brandMeta">単一HTML・ローカル保存・フローティング表示</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="language-button" id="languageButton" type="button" data-i18n-title="languageTarget" data-i18n-aria-label="languageTarget" title="英語に切り替え" aria-label="英語に切り替え">EN</button>
+        <button class="header-icon-button" id="helpButton" type="button" data-i18n-title="helpTitle" data-i18n-aria-label="helpTitle" title="使い方と注意事項" aria-label="使い方と注意事項">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.35 2.35 0 1 1 3.72 1.9c-.92.67-1.52 1.12-1.52 2.1"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-intro">
+      <p data-i18n="lead">リンクやファイルパスを一時保存できます。</p>
+      <div class="local-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-5"/></svg>
+        <span data-i18n="localBadge">完全ローカル処理</span>
+      </div>
+    </div>
+
+    <section class="workspace compose" aria-labelledby="addTitle">
+      <h2 id="addTitle" data-i18n="addTitle">リンクを追加</h2>
+      <div class="field-grid">
+        <div class="url-row">
+          <label class="sr-only" for="urlInput" data-i18n="urlLabel">URLまたはファイルパス</label>
+          <input class="field" id="urlInput" type="text" autocomplete="off" aria-describedby="inputHint" data-i18n-placeholder="urlLabel" placeholder="URLまたはファイルパス">
+          <button id="pasteButton" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span data-i18n="paste">貼り付け</span></button>
+        </div>
+        <div class="input-hint" id="inputHint" aria-live="polite"></div>
+        <div class="note-row">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
+          <label class="sr-only" for="noteInput" data-i18n="noteLabel">メモ</label>
+          <textarea class="field" id="noteInput" rows="1" data-i18n-placeholder="notePlaceholder" placeholder="メモ（任意）"></textarea>
+        </div>
+        <div class="retention-row">
+          <div class="retention-field">
+            <label for="retentionSelect" data-i18n="retentionLabel">保持期間</label>
+            <select id="retentionSelect">
+              <option value="session" data-i18n="ttlSession">このタブを閉じるまで</option>
+              <option value="today" data-i18n="ttlToday">今日まで</option>
+              <option value="3d" data-i18n="ttl3d">3日後まで</option>
+              <option value="7d" data-i18n="ttl7d">7日後まで</option>
+              <option value="keep" data-i18n="ttlKeep">削除するまで</option>
+            </select>
+          </div>
+          <button class="button primary" id="addButton" type="button" data-i18n="add">追加</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace list-shell" aria-labelledby="listTitle">
+      <div class="list-head">
+        <h2 id="listTitle" data-i18n="listTitle">一時置きリスト</h2>
+        <details class="more-tools" id="moreTools">
+          <summary><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></svg><span data-i18n="moreActions">その他</span></summary>
+          <div class="more-menu">
+            <button class="button compact" id="pipButton" type="button" hidden>フローティング表示</button>
+            <div class="export-tools">
+              <label for="exportScope" id="exportScopeLabel" data-i18n="exportScopeLabel">保存する範囲</label>
+              <select class="field" id="exportScope" aria-describedby="exportPreview exportEmptyHint">
+                <option value="all" data-i18n="exportAll">すべての項目</option>
+                <option value="visible" data-i18n="exportVisible">現在の表示結果</option>
+              </select>
+              <p class="export-preview" id="exportPreview" aria-live="polite" aria-atomic="true"><span id="exportSummary"></span><span id="exportFilename"></span></p>
+              <p class="export-empty-hint" id="exportEmptyHint" hidden></p>
+              <button class="button compact" id="exportButton" type="button" data-i18n="exportMarkdown" aria-describedby="exportPreview exportEmptyHint">Markdown保存</button>
+            </div>
+            <button class="button compact" id="clearDoneButton" type="button" data-i18n="clearDone">完了を削除</button>
+            <button class="button compact" id="clearExpiredButton" type="button" data-i18n="clearExpired">期限切れを削除</button>
+            <button class="button compact danger" id="clearAllButton" type="button" data-i18n="clearAll">すべて削除</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="filter-row" id="filterRow" role="group" data-i18n-aria-label="filterLabel" aria-label="表示">
+        <button class="filter-button active" type="button" data-filter="active" aria-pressed="true"><span data-i18n="filterActive">使用中</span> <span class="filter-count" id="activeCount">0</span></button>
+        <button class="filter-button" type="button" data-filter="all" aria-pressed="false"><span data-i18n="filterAll">すべて</span> <span class="filter-count" id="allCount">0</span></button>
+        <button class="filter-button" type="button" data-filter="done" aria-pressed="false" data-i18n="filterDone">完了</button>
+        <button class="filter-button" type="button" data-filter="expired" aria-pressed="false" data-i18n="filterExpired">期限切れ</button>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <label class="sr-only" for="searchInput" data-i18n="searchLabel">リストを検索</label>
+        <input class="field" id="searchInput" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" placeholder="タイトル・URL・メモを検索">
+      </div>
+
+      <div class="list" id="list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-meta"><span id="footerVersion">v__APP_VERSION__</span><span aria-hidden="true">·</span><span>MIT License</span></div>
+      <a class="footer-link" href="__REPOSITORY_URL__" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="editDialog" aria-labelledby="editTitle" aria-describedby="editHelp">
+    <div class="dialog-header"><h2 id="editTitle" data-i18n="editTitle">参照先を編集</h2></div>
+    <div class="dialog-body">
+      <p id="editHelp" data-i18n="editHelp">URL・パスとメモを変更できます。保持期間と完了状態は変わりません。</p>
+      <div class="edit-fields">
+        <label for="editUrlInput" data-i18n="urlLabel">URLまたはファイルパス</label>
+        <input class="field" id="editUrlInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="editError">
+        <label for="editNoteInput" data-i18n="noteLabel">メモ</label>
+        <textarea class="field" id="editNoteInput" data-i18n-placeholder="notePlaceholder" placeholder="メモ（任意）"></textarea>
+      </div>
+      <p id="editError" role="alert"></p>
+      <div class="edit-actions">
+        <button class="button" id="editCancelButton" type="button" data-i18n="cancel">キャンセル</button>
+        <button class="button primary" id="editSaveButton" type="button" data-i18n="save">保存</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialog-header">
+      <h2 id="helpTitle" data-i18n="helpTitle">使い方と注意事項</h2>
+      <button class="dialog-close" id="closeHelpButton" type="button" data-i18n-title="close" data-i18n-aria-label="close" title="閉じる" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <h3 data-i18n="helpBasicsTitle">基本操作</h3>
+      <ol>
+        <li data-i18n="helpStep1">URLまたはローカルパスを入力し、必要ならメモと保持期間を指定して「追加」を押します。</li>
+        <li data-i18n="helpStep2">Webリンクは「開く」、ローカルパスは「パスをコピー」などから利用します。</li>
+        <li data-i18n="helpEdit">各項目の「編集」からURL・パスとメモを変更できます。保持期間と完了状態はそのままです。</li>
+        <li data-i18n="helpStep3">使用中・すべて・完了・期限切れで絞り込み、不要になった項目は削除できます。</li>
+      </ol>
+
+
+      <h3 data-i18n="helpFloatingTitle">フローティング表示</h3>
+      <p data-i18n="helpFloatingBody">対応ブラウザーでは、リストの「その他」→「フローティング表示」で使用中の項目を別ウィンドウに表示できます。安全な接続が必要です。</p>
+
+      <h3 data-i18n="helpLocalTitle">ローカルパス</h3>
+      <p data-i18n="helpLocalBody">通常のWebページから任意のローカルファイルを直接開くことはブラウザー制約の影響を受けるため、パス・フォルダー・ファイル名のコピーを提供します。</p>
+
+      <h3 data-i18n="helpPrivacyTitle">保存とプライバシー</h3>
+      <ul>
+        <li data-i18n="helpPrivacy1">リンク、パス、メモはブラウザー内のlocalStorage / sessionStorageに保存され、このアプリから送信されません。</li>
+        <li data-i18n="helpPrivacy2">「このタブを閉じるまで」はsessionStorageを使うため、タブを閉じると消えます。</li>
+        <li data-i18n="helpPrivacy3">保存に失敗したときは、ブラウザーの保存設定と空き容量を確認してから、もう一度お試しください。サイトデータを削除すると保存内容も消えます。必要な一覧はMarkdownとして保存してください。</li>
+      </ul>
+      <p class="dialog-note" data-i18n="helpOffline">アプリ本体は単一HTMLです。通常機能はローカルファイルでも使えますが、フローティング表示は対応する安全なコンテキストが必要です。</p>
+      <details class="build-details">
+        <summary>
+          <svg class="about-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="buildInfo">アプリ情報</span>
+          <svg class="about-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <dl class="about-list">
+          <div class="about-row"><dt data-i18n="appVersion">バージョン</dt><dd id="buildVersion">__APP_VERSION__</dd></div>
+          <div class="about-row"><dt data-i18n="appLicense">ライセンス</dt><dd>MIT License</dd></div>
+          <div class="about-row"><dt data-i18n="builtAt">生成日時</dt><dd id="builtAt">__BUILT_AT_UTC__</dd></div>
+        </dl>
+        <details class="license-details">
+          <summary data-i18n="licenseTextTitle">ライセンス全文</summary>
+          <pre class="license-text" id="appLicenseText">__APP_LICENSE_TEXT__</pre>
+        </details>
+        <details class="license-details">
+          <summary data-i18n="thirdPartyTitle">使用ライブラリ・ライセンス</summary>
+          <p class="license-text" data-i18n="libraryNote">通常版に外部ライブラリはありません。自己展開版は Browser Kitty のHTML展開ツール（MIT License）を使用しています。</p>
+          <pre class="license-text">__LOADER_LICENSE_TEXT__</pre>
+        </details>
+      </details>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const KEYS = {
+        persistent: 'temporary-links-v1',
+        session: 'temporary-links-session-v2',
+        language: 'temporary-links-language'
+      };
+      const translations = {
+        ja: {
+          brandMeta: '単一HTML・ローカル保存・フローティング表示',
+          lead: 'リンクやファイルパスを一時保存できます。',
+          localBadge: '完全ローカル処理', languageTarget: '英語に切り替え',
+          addTitle: 'リンクを追加',
+          urlLabel: 'URLまたはファイルパス',
+          noteLabel: 'メモ', notePlaceholder: 'メモ（任意）', retentionLabel: '保持期間', paste: '貼り付け', add: '追加',
+          ttlSession: 'このタブを閉じるまで', ttlToday: '今日まで', ttl3d: '3日後まで', ttl7d: '7日後まで', ttlKeep: '削除するまで',
+          listTitle: '一時置きリスト',
+          filterLabel: '表示', moreActions: 'その他', searchLabel: 'リストを検索', searchPlaceholder: 'タイトル・URL・メモを検索',
+          floatingKicker: 'おすすめ', floatingTitle: 'フローティング表示', floatingBody: '使用中の項目だけを小さなウィンドウに出して、別タブや他のアプリを見ながら参照できます。', floatingCaption: '対応ブラウザーでは常に手前に表示できます。',
+          manageKicker: '整理・書き出し', manageTitle: 'リストを整える', manageBody: '保存や一括削除は、リストから少し離してまとめました。',
+          filterKicker: '表示フィルタ', filterTitle: '見たい項目に切り替える', filterBody: '使用中・完了・期限切れをここで切り替え、下の検索でさらに絞り込めます。',
+          filterActive: '使用中', filterAll: 'すべて', filterDone: '完了', filterExpired: '期限切れ',
+          openFloating: 'フローティング表示', floatingOpen: 'フローティング表示中', exportMarkdown: 'Markdown保存', clearDone: '完了を削除', clearExpired: '期限切れを削除', clearAll: 'すべて削除',
+          helpTitle: '使い方と注意事項', close: '閉じる',
+          helpBasicsTitle: '基本操作', helpStep1: 'URLまたはローカルパスを入力し、必要ならメモと保持期間を指定して「追加」を押します。', helpStep2: 'Webリンクは「開く」、ローカルパスは「パスをコピー」などから利用します。', helpStep3: '使用中・すべて・完了・期限切れで絞り込み、不要になった項目は削除できます。',
+
+          buildInfo: 'アプリ情報', appVersion: 'バージョン', appLicense: 'ライセンス', builtAt: '生成日時',
+          licenseTextTitle: 'ライセンス全文', thirdPartyTitle: '使用ライブラリ・ライセンス',
+          libraryNote: '通常版に外部ライブラリはありません。自己展開版は Browser Kitty のHTML展開ツール（MIT License）を使用しています。',
+          helpFloatingTitle: 'フローティング表示', helpFloatingBody: '対応ブラウザーでは、リストの「その他」→「フローティング表示」で使用中の項目を別ウィンドウに表示できます。安全な接続が必要です。',
+          helpLocalTitle: 'ローカルパス', helpLocalBody: '通常のWebページから任意のローカルファイルを直接開くことはブラウザー制約の影響を受けるため、パス・フォルダー・ファイル名のコピーを提供します。',
+          helpPrivacyTitle: '保存とプライバシー', helpPrivacy1: 'リンク、パス、メモはブラウザー内のlocalStorage / sessionStorageに保存され、このアプリから送信されません。', helpPrivacy2: '「このタブを閉じるまで」はsessionStorageを使うため、タブを閉じると消えます。', helpPrivacy3: '保存に失敗したときは、ブラウザーの保存設定と空き容量を確認してから、もう一度お試しください。サイトデータを削除すると保存内容も消えます。必要な一覧はMarkdownとして保存してください。', helpOffline: 'アプリ本体は単一HTMLです。通常機能はローカルファイルでも使えますが、フローティング表示は対応する安全なコンテキストが必要です。',
+          hintWeb: 'Webリンクとして追加します。', hintLocal: 'ローカルパスとして追加します。', hintInvalid: '対応形式のURLまたはパスを入力してください。',
+          storageFailed: '変更を保存できませんでした。ブラウザーの空き容量や保存設定を確認してください。',
+          edit: '編集', editTitle: '参照先を編集', save: '保存', cancel: 'キャンセル', saved: '変更を保存しました',
+          editHelp: 'URL・パスとメモを変更できます。保持期間と完了状態は変わりません。',
+          editMissing: 'この項目は削除されています。キャンセルして一覧へ戻ってください。', editStorageFailed: '保存できませんでした。変更は反映されていません。再試行するか、内容をコピーしてキャンセルしてください。',
+          helpEdit: '各項目の「編集」からURL・パスとメモを変更できます。保持期間と完了状態はそのままです。',
+          added: '追加しました', duplicate: '同じ項目が使用中です', pasteFailed: 'クリップボードを読めませんでした。入力欄へ直接貼り付けてください。', pasted: '入力欄へ貼り付けました', titleDetected: 'コピー元のリンク名も取得しました',
+          copiedPath: 'パスをコピーしました', copiedFolder: 'フォルダーをコピーしました', copiedName: 'ファイル名をコピーしました', copied: 'コピーしました', copyFailed: 'コピーできませんでした',
+          open: '開く', copyPath: 'パスをコピー', copyFolder: 'フォルダー', copyName: '名前', done: '完了', restore: '戻す', remove: '削除',
+          expiresSession: 'このタブを閉じるまで', expiresKeep: '削除するまで', expiresOn: '{date} まで', expired: '期限切れ',
+          emptyActiveTitle: '使用中のリンクはありません', emptyActiveBody: '上の入力欄から追加できます。', emptyViewTitle: '該当する項目はありません', emptyViewBody: '絞り込みや検索条件を変更してください。',
+          confirmDone: '完了した項目を {count} 件削除しますか？', confirmExpired: '期限切れの項目を {count} 件削除しますか？', confirmAll: '保存している Temporary Links をすべて削除しますか？',
+          noDone: '完了した項目はありません', noExpired: '期限切れの項目はありません', clearedDone: '完了した項目を削除しました', clearedExpired: '期限切れの項目を削除しました', clearedAll: 'すべて削除しました',
+          exportScopeLabel: '保存する範囲', exportAll: 'すべての項目', exportVisible: '現在の表示結果', exportCount: '{count} 件', exportCountOne: '{count} 件',
+          exportVisibleEmpty: '保存する項目がありません。表示や検索条件を変更してください。', exportFailed: 'Markdownのダウンロードを開始できませんでした。もう一度お試しください。',
+          exported: 'Markdownのダウンロードを開始しました', floatingFailed: 'フローティングウィンドウを開けませんでした', floatingNotSupported: 'この環境ではフローティング表示を利用できません',
+          pipPlaceholder: 'URL / パスを追加', pipAdd: '追加', pipEmpty: '使用中の項目はありません',
+          webKind: 'Web', localKind: 'Local'
+        },
+        en: {
+          brandMeta: 'Single HTML · Local storage · Floating window',
+          lead: 'Save links and file paths temporarily.',
+          localBadge: 'Fully local processing', languageTarget: 'Switch to Japanese',
+          addTitle: 'Add a link',
+          urlLabel: 'URL or file path',
+          noteLabel: 'Note', notePlaceholder: 'Note (optional)', retentionLabel: 'Retention', paste: 'Paste', add: 'Add',
+          ttlSession: 'Until this tab closes', ttlToday: 'Until today', ttl3d: 'Until 3 days from now', ttl7d: 'Until 7 days from now', ttlKeep: 'Until removed',
+          listTitle: 'Temporary shelf',
+          filterLabel: 'View', moreActions: 'More', searchLabel: 'Search list', searchPlaceholder: 'Search title, URL, path, or note',
+          filterActive: 'Active', filterAll: 'All', filterDone: 'Done', filterExpired: 'Expired',
+          openFloating: 'Floating window', floatingOpen: 'Floating window open', exportMarkdown: 'Save Markdown', clearDone: 'Clear done', clearExpired: 'Clear expired', clearAll: 'Clear all',
+          helpTitle: 'How to use & notes', close: 'Close',
+          helpBasicsTitle: 'Basics', helpStep1: 'Enter a URL or local path, optionally choose a note and retention period, then press Add.', helpStep2: 'Open web links directly. For local paths, use the copy actions for the path, folder, or file name.', helpStep3: 'Filter by Active, All, Done, or Expired, and remove items when you no longer need them.',
+
+          buildInfo: 'About this app', appVersion: 'Version', appLicense: 'License', builtAt: 'Built at',
+          licenseTextTitle: 'Full license text', thirdPartyTitle: 'Third-party library & license',
+          libraryNote: 'The standard HTML uses no external libraries. The self-extracting edition uses the Browser Kitty HTML loader (MIT License).',
+          helpFloatingTitle: 'Floating window', helpFloatingBody: 'In a supported browser, choose More → Floating window to open active items in an always-on-top window. A secure context is required.',
+          helpLocalTitle: 'Local paths', helpLocalBody: 'Because normal web pages are restricted from opening arbitrary local files, the app provides copy actions for the path, parent folder, and file name instead.',
+          helpPrivacyTitle: 'Storage & privacy', helpPrivacy1: 'Links, paths, and notes are stored in localStorage / sessionStorage in your browser and are not sent by this app.', helpPrivacy2: 'Until this tab closes uses sessionStorage, so those items disappear when the tab is closed.', helpPrivacy3: 'If saving fails, check your browser’s storage settings and available space, then try again. Clearing site data removes saved items. Save a Markdown copy if you need to keep the list.', helpOffline: 'The app itself is one HTML file. Core features work as a local file, while the floating window requires a supported secure context.',
+          hintWeb: 'This will be added as a web link.', hintLocal: 'This will be added as a local path.', hintInvalid: 'Enter a supported URL or path.',
+          storageFailed: 'Could not save changes. Check browser storage space and permissions.',
+          edit: 'Edit', editTitle: 'Edit reference', save: 'Save', cancel: 'Cancel', saved: 'Changes saved',
+          editHelp: 'Change the URL, path, or note. Retention and completion status stay the same.',
+          editMissing: 'This item was removed. Cancel to return to the list.', editStorageFailed: 'Could not save. No changes were applied. Try again, or copy your changes before cancelling.',
+          helpEdit: 'Use Edit on any item to change its URL, path, or note. Retention and completion status stay the same.',
+          added: 'Added', duplicate: 'That item is already active', pasteFailed: 'Could not read the clipboard. Paste directly into the field instead.', pasted: 'Pasted into the field', titleDetected: 'Link title detected from the clipboard',
+          copiedPath: 'Path copied', copiedFolder: 'Folder copied', copiedName: 'File name copied', copied: 'Copied', copyFailed: 'Could not copy',
+          open: 'Open', copyPath: 'Copy path', copyFolder: 'Folder', copyName: 'Name', done: 'Done', restore: 'Restore', remove: 'Remove',
+          expiresSession: 'Until this tab closes', expiresKeep: 'Until removed', expiresOn: 'Until {date}', expired: 'Expired',
+          emptyActiveTitle: 'No active links', emptyActiveBody: 'Add a link or file path above.', emptyViewTitle: 'No matching items', emptyViewBody: 'Change the filter or search terms.',
+          confirmDone: 'Remove {count} completed item(s)?', confirmExpired: 'Remove {count} expired item(s)?', confirmAll: 'Remove all saved Temporary Links?',
+          noDone: 'No completed items', noExpired: 'No expired items', clearedDone: 'Completed items removed', clearedExpired: 'Expired items removed', clearedAll: 'All items removed',
+          exportScopeLabel: 'Export scope', exportAll: 'All items', exportVisible: 'Current results', exportCount: '{count} items', exportCountOne: '{count} item',
+          exportVisibleEmpty: 'No items to export. Change the filter or search.', exportFailed: 'Could not start the Markdown download. Try again.',
+          exported: 'Markdown download started', floatingFailed: 'Could not open the floating window', floatingNotSupported: 'Floating window is not available in this environment',
+          pipPlaceholder: 'Add URL / path', pipAdd: 'Add', pipEmpty: 'No active items',
+          webKind: 'Web', localKind: 'Local'
+        }
+      };
+
+      const $ = selector => document.querySelector(selector);
+      const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      const icon = kind => kind === 'web'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7.5v-2a2 2 0 0 1 2-2h5l2 2h5"/></svg>';
+
+      const localStore = safeStorage('localStorage');
+      const sessionStore = safeStorage('sessionStorage');
+      const savedLanguage = readStorage(localStore, KEYS.language);
+      let language = ['en', 'ja'].includes(savedLanguage) ? savedLanguage : (navigator.language?.toLowerCase().startsWith('en') ? 'en' : 'ja');
+      let filter = 'active';
+      let query = '';
+      let exportScope = 'all';
+      let pipWindow = null;
+      let toastTimer = 0;
+      let editingId = null;
+      let persistentItems = readJson(localStore, KEYS.persistent);
+      let sessionItems = readJson(sessionStore, KEYS.session);
+
+      // Migrate legacy "session" items out of localStorage so they follow true tab-session semantics.
+      const legacySessionItems = persistentItems.filter(item => item?.expiresAt === 'session');
+      if (legacySessionItems.length) {
+        const known = new Set(sessionItems.map(item => item.id));
+        const migrated = [...sessionItems];
+        for (const item of legacySessionItems) {
+          if (!known.has(item.id)) migrated.push(item);
+          known.add(item.id);
+        }
+        // Leave the source intact if the destination is unavailable or full.
+        if (writeJson(sessionStore, KEYS.session, migrated)) {
+          const remaining = persistentItems.filter(item => item?.expiresAt !== 'session');
+          if (writeJson(localStore, KEYS.persistent, remaining)) {
+            sessionItems = migrated;
+            persistentItems = remaining;
+          } else {
+            writeJson(sessionStore, KEYS.session, sessionItems);
+          }
+        }
+      }
+
+      function t(key, vars = {}) {
+        let value = translations[language][key] ?? key;
+        Object.entries(vars).forEach(([name, replacement]) => { value = value.replaceAll(`{${name}}`, String(replacement)); });
+        return value;
+      }
+      function safeStorage(name) {
+        try { return window[name]; } catch { return null; }
+      }
+      function readStorage(storage, key) {
+        if (!storage) return null;
+        try { return storage.getItem(key); } catch { return null; }
+      }
+      function writeStorage(storage, key, value) {
+        if (!storage) return false;
+        try { storage.setItem(key, value); return true; } catch { return false; }
+      }
+      function readJson(storage, key) {
+        if (!storage) return [];
+        try {
+          const parsed = JSON.parse(storage.getItem(key) || '[]');
+          return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+        } catch { return []; }
+      }
+      function writeJson(storage, key, value) {
+        return writeStorage(storage, key, JSON.stringify(value));
+      }
+      function makeId() {
+        if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+        return `tl-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+      function classify(raw) {
+        const value = String(raw || '').trim();
+        if (/^https?:\/\//i.test(value)) return 'web';
+        if (/^file:\/\//i.test(value)) return 'file';
+        if (/^[a-z]:[\\/]/i.test(value) || /^\\\\/.test(value) || /^\/(?!\/)/.test(value)) return 'path';
+        return null;
+      }
+      function isValidReference(raw, kind = classify(raw)) {
+        if (!kind) return false;
+        if (kind === 'web' || kind === 'file') {
+          try { new URL(raw); return !/^file:\/\/$/i.test(raw); } catch { return false; }
+        }
+        return true;
+      }
+      function isSubmitEnter(event) {
+        return event.key === 'Enter' && !event.isComposing && event.keyCode !== 229;
+      }
+      function localPath(raw) {
+        const value = String(raw || '').trim();
+        const kind = classify(value);
+        if (kind === 'path') return value;
+        if (kind !== 'file') return '';
+        try {
+          const url = new URL(value);
+          const decoded = decodeURIComponent(url.pathname);
+          if (url.host) return `\\\\${url.host}${decoded.replace(/\//g, '\\')}`;
+          if (/^\/[a-z]:\//i.test(decoded)) return decoded.slice(1).replace(/\//g, '\\');
+          return decoded;
+        } catch { return value; }
+      }
+      function titleFor(itemOrValue) {
+        const item = typeof itemOrValue === 'object' ? itemOrValue : { url: itemOrValue };
+        if (item.title) return item.title;
+        const kind = item.kind || classify(item.url);
+        if (kind === 'web') {
+          try { return new URL(item.url).hostname.replace(/^www\./i, '') || item.url; } catch { return item.url; }
+        }
+        const path = localPath(item.url);
+        return path.split(/[\\/]/).filter(Boolean).pop() || path || t('localKind');
+      }
+      function parentPath(raw) {
+        const path = localPath(raw).replace(/[\\/]+$/, '');
+        if (!path) return '';
+        const index = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
+        if (index < 0) return path;
+        if (index === 2 && /^[a-z]:[\\/]$/i.test(path.slice(0, 3))) return path.slice(0, 3);
+        return path.slice(0, index) || path.slice(0, 1);
+      }
+      function expiry(value) {
+        if (value === 'session') return 'session';
+        if (value === 'keep') return null;
+        const date = new Date();
+        date.setHours(23, 59, 59, 999);
+        if (value === '3d') date.setDate(date.getDate() + 3);
+        if (value === '7d') date.setDate(date.getDate() + 7);
+        return date.toISOString();
+      }
+      function isExpired(item) {
+        return Boolean(item.expiresAt && item.expiresAt !== 'session' && Number.isFinite(Date.parse(item.expiresAt)) && Date.now() > Date.parse(item.expiresAt));
+      }
+      function expiryLabel(item) {
+        if (!item.expiresAt) return t('expiresKeep');
+        if (item.expiresAt === 'session') return t('expiresSession');
+        const date = new Date(item.expiresAt);
+        const formatted = new Intl.DateTimeFormat(language === 'ja' ? 'ja-JP' : 'en', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
+        return t('expiresOn', { date: formatted });
+      }
+      function allItems() {
+        return [...sessionItems, ...persistentItems];
+      }
+      function activeItems() {
+        return allItems().filter(item => !item.done && !isExpired(item));
+      }
+      function findItem(id) {
+        return sessionItems.find(item => item.id === id) || persistentItems.find(item => item.id === id) || null;
+      }
+      function saveItems(session, items) {
+        const store = session ? sessionStore : localStore;
+        const key = session ? KEYS.session : KEYS.persistent;
+        if (!writeJson(store, key, items)) return false;
+        if (session) sessionItems = items;
+        else persistentItems = items;
+        return true;
+      }
+      function refreshLists() {
+        render();
+        syncPip();
+      }
+      function removeMatching(matches) {
+        let complete = true;
+        for (const session of [true, false]) {
+          const items = session ? sessionItems : persistentItems;
+          const kept = items.filter(item => !matches(item));
+          if (kept.length !== items.length && !saveItems(session, kept)) complete = false;
+        }
+        refreshLists();
+        if (!complete) showToast(t('storageFailed'), true);
+        return complete;
+      }
+      function canonical(raw) {
+        const value = String(raw || '').trim();
+        if (classify(value) === 'web') {
+          try { return new URL(value).href; } catch { return value; }
+        }
+        return value;
+      }
+      function addItem(raw, note, retention, pastedTitle = '') {
+        const url = String(raw || '').trim();
+        const kind = classify(url);
+        if (!isValidReference(url, kind)) { showToast(t('hintInvalid'), true); return false; }
+        const key = canonical(url);
+        if (activeItems().some(item => canonical(item.url) === key)) { showToast(t('duplicate')); return false; }
+        const item = {
+          id: makeId(),
+          url,
+          kind,
+          title: kind === 'web' && pastedTitle.trim() ? pastedTitle.trim() : '',
+          note: String(note || '').trim(),
+          expiresAt: expiry(retention),
+          done: false,
+          createdAt: Date.now()
+        };
+        const session = retention === 'session';
+        if (!saveItems(session, [item, ...(session ? sessionItems : persistentItems)])) {
+          showToast(t('storageFailed'), true);
+          return false;
+        }
+        filter = 'active';
+        refreshLists();
+        showToast(t('added'));
+        return true;
+      }
+      function openEdit(id) {
+        const item = findItem(id);
+        if (!item || $('#editDialog').open) return;
+        editingId = id;
+        $('#editUrlInput').value = item.url;
+        $('#editNoteInput').value = item.note || '';
+        $('#editError').textContent = '';
+        $('#editUrlInput').removeAttribute('aria-invalid');
+        $('#editDialog').showModal();
+        $('#editUrlInput').focus();
+      }
+      function closeEdit() {
+        const id = editingId;
+        editingId = null;
+        $('#editDialog').close();
+        // Rendering replaces the original button; a changed search match may hide it entirely.
+        const card = Array.from(document.querySelectorAll('#list [data-id]')).find(node => node.dataset.id === id);
+        (card?.querySelector('[data-action="edit"]') || $('#searchInput')).focus();
+      }
+      function editError(key, invalid = false) {
+        $('#editError').textContent = t(key);
+        if (invalid) {
+          $('#editUrlInput').setAttribute('aria-invalid', 'true');
+          $('#editUrlInput').focus();
+        }
+      }
+      function saveEdit() {
+        // Read the live item so PiP completion/removal while the dialog is open cannot be undone.
+        const item = findItem(editingId);
+        if (!item) { editError('editMissing'); return; }
+        const url = $('#editUrlInput').value.trim();
+        const note = $('#editNoteInput').value.trim();
+        const kind = classify(url);
+        if (!isValidReference(url, kind)) { editError('hintInvalid', true); return; }
+        const key = canonical(url);
+        if (canonical(item.url) !== key && activeItems().some(other => other.id !== item.id && canonical(other.url) === key)) {
+          editError('duplicate', true);
+          return;
+        }
+        const patch = { url, note, kind, title: canonical(item.url) === key ? item.title : '' };
+        if (Object.entries(patch).some(([key, value]) => item[key] !== value)) {
+          const session = sessionItems.includes(item);
+          const items = session ? sessionItems : persistentItems;
+          const updated = items.map(other => other === item ? { ...other, ...patch } : other);
+          // Only write the owning store, and leave the live item intact if persistence fails.
+          if (!saveItems(session, updated)) {
+            editError('editStorageFailed');
+            return;
+          }
+          refreshLists();
+        }
+        closeEdit();
+        showToast(t('saved'));
+      }
+      function getVisibleItems() {
+        let items = allItems().sort((a, b) => Number(a.done) - Number(b.done) || (b.createdAt || 0) - (a.createdAt || 0));
+        if (filter === 'active') items = items.filter(item => !item.done && !isExpired(item));
+        if (filter === 'done') items = items.filter(item => item.done);
+        if (filter === 'expired') items = items.filter(item => isExpired(item));
+        const normalized = query.trim().toLocaleLowerCase(language === 'ja' ? 'ja-JP' : 'en');
+        if (normalized) {
+          items = items.filter(item => [titleFor(item), item.url, item.note, localPath(item.url)].join('\n').toLocaleLowerCase(language === 'ja' ? 'ja-JP' : 'en').includes(normalized));
+        }
+        return items;
+      }
+      function itemCard(item) {
+        const kind = item.kind || classify(item.url);
+        const web = kind === 'web';
+        const path = web ? '' : localPath(item.url);
+        const expired = isExpired(item);
+        const title = titleFor(item);
+        const subtitle = web ? (() => { try { return new URL(item.url).hostname.replace(/^www\./i, ''); } catch { return item.url; } })() : path;
+        return `<article class="item-card${item.done ? ' done' : ''}${expired ? ' expired' : ''}" data-id="${esc(item.id)}">
+          <div class="item-top">
+            <div class="item-kind" title="${esc(web ? t('webKind') : t('localKind'))}">${icon(web ? 'web' : 'local')}</div>
+            <div class="item-main">
+              ${web ? `<a class="item-title" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : `<span class="item-title">${esc(title)}</span>`}
+              <div class="item-sub">${esc(subtitle)}</div>
+              ${item.note ? `<div class="item-note">${esc(item.note)}</div>` : ''}
+              <div class="item-meta"><span>${esc(expiryLabel(item))}</span>${expired ? `<span class="meta-warning">${esc(t('expired'))}</span>` : ''}</div>
+              <div class="item-actions">
+                ${web ? `<a class="button" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(t('open'))}</a>` : `<button class="button" type="button" data-action="copy-path">${esc(t('copyPath'))}</button><button class="button" type="button" data-action="copy-folder">${esc(t('copyFolder'))}</button><button class="button" type="button" data-action="copy-name">${esc(t('copyName'))}</button>`}
+                <button class="button" type="button" data-action="edit">${esc(t('edit'))}</button>
+                <button class="button" type="button" data-action="done">${esc(item.done ? t('restore') : t('done'))}</button>
+                <button class="button danger" type="button" data-action="remove">${esc(t('remove'))}</button>
+              </div>
+            </div>
+          </div>
+        </article>`;
+      }
+      function render() {
+        const items = getVisibleItems();
+        $('#activeCount').textContent = String(activeItems().length);
+        $('#allCount').textContent = String(allItems().length);
+        document.querySelectorAll('[data-filter]').forEach(button => {
+          const selected = button.dataset.filter === filter;
+          button.classList.toggle('active', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        });
+        if (!items.length) {
+          const activeEmpty = filter === 'active' && !query.trim();
+          $('#list').innerHTML = `<div class="empty"><strong>${esc(t(activeEmpty ? 'emptyActiveTitle' : 'emptyViewTitle'))}</strong><span>${esc(t(activeEmpty ? 'emptyActiveBody' : 'emptyViewBody'))}</span></div>`;
+        } else {
+          $('#list').innerHTML = items.map(itemCard).join('');
+        }
+        updatePipButton();
+        updateExportPreview();
+      }
+      function updateInputHint() {
+        const value = $('#urlInput').value.trim();
+        const hint = $('#inputHint');
+        if (!value) { hint.textContent = ''; hint.className = 'input-hint'; return; }
+        const kind = classify(value);
+        if (kind === 'web' && isValidReference(value, kind)) { hint.textContent = t('hintWeb'); hint.className = 'input-hint ok'; return; }
+        if ((kind === 'file' || kind === 'path') && isValidReference(value, kind)) { hint.textContent = t('hintLocal'); hint.className = 'input-hint ok'; return; }
+        hint.textContent = t('hintInvalid');
+        hint.className = 'input-hint error';
+      }
+      function showToast(message, error = false) {
+        const toast = $('#toast');
+        toast.textContent = message;
+        toast.classList.toggle('error', error);
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove('show'), 1900);
+        if (pipWindow && !pipWindow.closed) {
+          const pipToast = pipWindow.document.querySelector('#pipToast');
+          if (pipToast) {
+            pipToast.textContent = message;
+            pipToast.style.display = 'block';
+            pipWindow.setTimeout(() => { if (pipToast) pipToast.style.display = 'none'; }, 1400);
+          }
+        }
+      }
+      async function copyText(text, successMessage) {
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+          else throw new Error('clipboard unavailable');
+          showToast(successMessage || t('copied'));
+          return;
+        } catch {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+          document.body.append(textarea);
+          textarea.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch { ok = false; }
+          textarea.remove();
+          showToast(ok ? (successMessage || t('copied')) : t('copyFailed'), !ok);
+        }
+      }
+      function bindListEvents(doc) {
+        if (doc.__temporaryLinksBound) return;
+        doc.__temporaryLinksBound = true;
+        doc.addEventListener('click', event => {
+          const button = event.target.closest('[data-action]');
+          const card = button?.closest('[data-id]');
+          if (!button || !card) return;
+          const item = findItem(card.dataset.id);
+          if (!item) return;
+          const action = button.dataset.action;
+          if (action === 'edit' && doc === document) { openEdit(item.id); return; }
+          if (action === 'done') {
+            const session = sessionItems.includes(item);
+            const items = session ? sessionItems : persistentItems;
+            const updated = items.map(other => other === item ? { ...item, done: !item.done } : other);
+            if (saveItems(session, updated)) refreshLists();
+            else showToast(t('storageFailed'), true);
+            return;
+          }
+          if (action === 'remove') { removeMatching(other => other.id === item.id); return; }
+          if (action === 'copy-path') { copyText(localPath(item.url), t('copiedPath')); return; }
+          if (action === 'copy-folder') { copyText(parentPath(item.url), t('copiedFolder')); return; }
+          if (action === 'copy-name') { copyText(titleFor(item), t('copiedName')); }
+        });
+      }
+      function applyLanguage() {
+        document.documentElement.lang = language;
+        document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+        document.querySelectorAll('[data-i18n-title]').forEach(node => { node.title = t(node.dataset.i18nTitle); });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(node => { node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel)); });
+        $('#languageButton').textContent = language === 'ja' ? 'EN' : 'JA';
+        updateInputHint();
+        render();
+        syncPip();
+      }
+      function toggleLanguage() {
+        language = language === 'ja' ? 'en' : 'ja';
+        writeStorage(localStore, KEYS.language, language);
+        applyLanguage();
+      }
+      function supportsFloating() {
+        return window.isSecureContext && typeof window.documentPictureInPicture?.requestWindow === 'function';
+      }
+      function updatePipButton() {
+        const open = pipWindow && !pipWindow.closed;
+        const button = $('#pipButton');
+        button.hidden = !supportsFloating();
+        button.textContent = t(open ? 'floatingOpen' : 'openFloating');
+      }
+      function mainAdd() {
+        const input = $('#urlInput');
+        const added = addItem(input.value, $('#noteInput').value, $('#retentionSelect').value, input.dataset.pastedTitle || '');
+        if (!added) return;
+        input.value = '';
+        delete input.dataset.pastedTitle;
+        $('#noteInput').value = '';
+        updateInputHint();
+        input.focus();
+      }
+      async function pasteFromClipboard() {
+        try {
+          const text = (await navigator.clipboard.readText()).trim();
+          $('#urlInput').value = text;
+          delete $('#urlInput').dataset.pastedTitle;
+          updateInputHint();
+          $('#urlInput').focus();
+          showToast(t('pasted'));
+        } catch { showToast(t('pasteFailed'), true); }
+      }
+      function handlePaste(event) {
+        const clipboard = event.clipboardData;
+        const html = clipboard?.getData('text/html');
+        let detectedTitle = '';
+        if (html) {
+          const anchor = new DOMParser().parseFromString(html, 'text/html').querySelector('a[href]');
+          if (anchor && classify(anchor.href) === 'web') detectedTitle = anchor.textContent.trim();
+        }
+        window.setTimeout(() => {
+          if (detectedTitle) $('#urlInput').dataset.pastedTitle = detectedTitle;
+          updateInputHint();
+          if (detectedTitle) showToast(t('titleDetected'));
+        }, 0);
+      }
+      function markdownFor(items) {
+        const lines = items.map(item => {
+          const status = item.done ? (language === 'ja' ? ' _(完了)_' : ' _(Done)_') : '';
+          const note = item.note ? ` — ${item.note.replace(/\s+/g, ' ').trim()}` : '';
+          if ((item.kind || classify(item.url)) === 'web') return `- [${titleFor(item).replace(/[\[\]]/g, '\\$&')}](${item.url})${note}${status}`;
+          return `- \`${localPath(item.url).replace(/`/g, '\\`')}\`${note}${status}`;
+        });
+        return `# Temporary Links\n\n${lines.join('\n') || (language === 'ja' ? '_項目はありません。_' : '_No items._')}\n`;
+      }
+      function exportItems(scope) {
+        return scope === 'visible' ? getVisibleItems() : allItems();
+      }
+      function exportFilename(scope) {
+        return `temporary-links-${scope === 'visible' ? 'visible-' : ''}${new Date().toISOString().slice(0, 10)}.md`;
+      }
+      function updateExportPreview() {
+        const count = exportItems(exportScope).length;
+        const empty = exportScope === 'visible' && count === 0;
+        $('#exportScope').value = exportScope;
+        $('#exportSummary').textContent = t(count === 1 ? 'exportCountOne' : 'exportCount', { count: new Intl.NumberFormat(language).format(count) });
+        $('#exportFilename').textContent = exportFilename(exportScope);
+        $('#exportEmptyHint').textContent = empty ? t('exportVisibleEmpty') : '';
+        $('#exportEmptyHint').hidden = !empty;
+        $('#exportButton').disabled = empty;
+      }
+      function exportMarkdown() {
+        // Resolve the scope and live list once at the click; never fall back to all for an empty view.
+        const scope = exportScope;
+        const items = exportItems(scope);
+        updateExportPreview();
+        if (scope === 'visible' && !items.length) return;
+        let url;
+        let anchor;
+        try {
+          const blob = new Blob([markdownFor(items)], { type: 'text/markdown;charset=utf-8' });
+          url = URL.createObjectURL(blob);
+          anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = exportFilename(scope);
+          document.body.append(anchor);
+          anchor.click();
+          showToast(t('exported'));
+        } catch {
+          showToast(t('exportFailed'), true);
+        } finally {
+          anchor?.remove();
+          if (url) window.setTimeout(() => URL.revokeObjectURL(url), 0);
+        }
+      }
+      function clearDone() {
+        const count = allItems().filter(item => item.done).length;
+        if (!count) { showToast(t('noDone')); return; }
+        if (!confirm(t('confirmDone', { count }))) return;
+        if (removeMatching(item => item.done)) showToast(t('clearedDone'));
+      }
+      function clearExpired() {
+        const count = allItems().filter(isExpired).length;
+        if (!count) { showToast(t('noExpired')); return; }
+        if (!confirm(t('confirmExpired', { count }))) return;
+        if (removeMatching(isExpired)) showToast(t('clearedExpired'));
+      }
+      function clearAll() {
+        if (!allItems().length) { showToast(t('clearedAll')); return; }
+        if (!confirm(t('confirmAll'))) return;
+        if (removeMatching(() => true)) showToast(t('clearedAll'));
+      }
+      function pipItemCard(item) {
+        const web = (item.kind || classify(item.url)) === 'web';
+        return `<div class="pip-item" data-id="${esc(item.id)}">
+          ${web ? `<a class="pip-item-title" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="${esc(item.url)}">${esc(titleFor(item))}</a>` : `<span class="pip-item-title" title="${esc(localPath(item.url))}">${esc(titleFor(item))}</span>`}
+          ${web ? '' : `<button class="button" type="button" data-action="copy-path">${esc(t('copyPath'))}</button>`}
+          <button class="button" type="button" data-action="done">✓</button>
+          <button class="button danger" type="button" data-action="remove">×</button>
+        </div>`;
+      }
+      function syncPip() {
+        if (!pipWindow || pipWindow.closed) return;
+        const doc = pipWindow.document;
+        const list = doc.querySelector('#pipList');
+        const count = doc.querySelector('#pipCount');
+        if (!list || !count) return;
+        const items = activeItems();
+        count.textContent = String(items.length);
+        list.innerHTML = items.length ? items.map(pipItemCard).join('') : `<div class="pip-empty">${esc(t('pipEmpty'))}</div>`;
+        const input = doc.querySelector('#pipUrl');
+        const add = doc.querySelector('#pipAdd');
+        if (input) input.placeholder = t('pipPlaceholder');
+        if (add) add.textContent = t('pipAdd');
+        doc.documentElement.lang = language;
+      }
+      async function openFloating() {
+        if (!supportsFloating()) { showToast(t('floatingNotSupported'), true); return; }
+        if (moreTools.open) {
+          moreTools.open = false;
+          moreTools.querySelector('summary')?.focus();
+        }
+        if (pipWindow && !pipWindow.closed) { pipWindow.focus(); return; }
+        try {
+          pipWindow = await documentPictureInPicture.requestWindow({ width: 430, height: 560 });
+          document.querySelectorAll('style').forEach(style => pipWindow.document.head.append(style.cloneNode(true)));
+          pipWindow.document.title = 'Temporary Links';
+          pipWindow.document.body.className = 'pip';
+          pipWindow.document.body.innerHTML = `<main class="pip-shell"><section class="pip-panel"><div class="pip-head"><strong>Temporary Links</strong><span class="pip-count" id="pipCount">0</span></div><div class="pip-add"><input class="field" id="pipUrl" type="text" autocomplete="off"><button class="button primary" id="pipAdd" type="button"></button></div><div class="pip-list" id="pipList"></div><div id="pipToast" style="display:none;margin-top:8px;color:var(--muted);font-size:10px"></div></section></main>`;
+          bindListEvents(pipWindow.document);
+          const pipInput = pipWindow.document.querySelector('#pipUrl');
+          const addFromPip = () => {
+            if (addItem(pipInput.value, '', 'session', '')) pipInput.value = '';
+          };
+          pipWindow.document.querySelector('#pipAdd').addEventListener('click', addFromPip);
+          pipInput.addEventListener('keydown', event => { if (isSubmitEnter(event)) { event.preventDefault(); addFromPip(); } });
+          pipWindow.addEventListener('pagehide', () => { pipWindow = null; updatePipButton(); });
+          syncPip();
+          updatePipButton();
+        } catch { showToast(t('floatingFailed'), true); }
+      }
+
+      window.addEventListener('storage', event => {
+        if (event.storageArea === localStore && (event.key === KEYS.persistent || event.key === null)) {
+          persistentItems = readJson(localStore, KEYS.persistent);
+          refreshLists();
+        }
+      });
+      $('#editSaveButton').addEventListener('click', saveEdit);
+      $('#editCancelButton').addEventListener('click', closeEdit);
+      $('#editDialog').addEventListener('cancel', event => { event.preventDefault(); closeEdit(); });
+      $('#editUrlInput').addEventListener('keydown', event => { if (isSubmitEnter(event)) { event.preventDefault(); saveEdit(); } });
+      $('#editUrlInput').addEventListener('input', () => { $('#editUrlInput').removeAttribute('aria-invalid'); $('#editError').textContent = ''; });
+      $('#languageButton').addEventListener('click', toggleLanguage);
+      $('#helpButton').addEventListener('click', () => $('#helpDialog').showModal());
+      $('#closeHelpButton').addEventListener('click', () => $('#helpDialog').close());
+      $('#helpDialog').addEventListener('click', event => { if (event.target === $('#helpDialog')) $('#helpDialog').close(); });
+      $('#urlInput').addEventListener('input', () => { delete $('#urlInput').dataset.pastedTitle; updateInputHint(); });
+      $('#urlInput').addEventListener('paste', handlePaste);
+      $('#urlInput').addEventListener('keydown', event => { if (isSubmitEnter(event)) { event.preventDefault(); mainAdd(); } });
+      $('#addButton').addEventListener('click', mainAdd);
+      $('#pasteButton').addEventListener('click', pasteFromClipboard);
+      $('#searchInput').addEventListener('input', event => { query = event.target.value; render(); });
+      $('#filterRow').addEventListener('click', event => { const button = event.target.closest('[data-filter]'); if (!button) return; filter = button.dataset.filter; render(); });
+      $('#exportScope').addEventListener('change', event => { exportScope = event.target.value === 'visible' ? 'visible' : 'all'; updateExportPreview(); });
+      const moreTools = $('#moreTools');
+      moreTools.addEventListener('toggle', () => { if (moreTools.open) updateExportPreview(); });
+      document.addEventListener('click', event => {
+        if (moreTools.open && !moreTools.contains(event.target)) moreTools.removeAttribute('open');
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && moreTools.open && !document.querySelector('dialog:modal')) {
+          moreTools.removeAttribute('open');
+          moreTools.querySelector('summary')?.focus();
+        }
+      });
+      $('#pipButton').addEventListener('click', openFloating);
+      $('#exportButton').addEventListener('click', exportMarkdown);
+      $('#clearDoneButton').addEventListener('click', clearDone);
+      $('#clearExpiredButton').addEventListener('click', clearExpired);
+      $('#clearAllButton').addEventListener('click', clearAll);
+      bindListEvents(document);
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>

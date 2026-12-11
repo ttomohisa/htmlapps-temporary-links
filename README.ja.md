@@ -13,6 +13,8 @@
 - [htmlapps-temporary-links](https://ttomohisa.github.io/htmlapps-temporary-links/)
 - [temporary-links.html](https://ttomohisa.github.io/htmlapps-temporary-links/temporary-links.html) の直接URLも利用できます。
 
+「使い方と注意事項」→「アプリ情報」で、バージョン、生成日時（UTC）、ライセンス全文を確認できます。PCのフッターにはバージョン、ライセンス名、GitHubへのリンクがあります。
+
 ## 主な機能
 
 - `temporary-links.html` 1ファイルで動作
@@ -35,12 +37,14 @@
 
 ## 使い方
 
-1. `temporary-links.html` をダウンロードして開くか、GitHub Pages版を開きます。
+1. [GitHub Releases](https://github.com/ttomohisa/htmlapps-temporary-links/releases/latest) の通常版HTMLをダウンロードして開くか、GitHub Pages版を開きます。
 2. Web URL またはローカルパスを貼り付けます。
 3. 必要ならメモと保持期間を指定します。
-4. **追加** を押します。
+4. **追加** を押します。リストの「使用中」「すべて」の数字は、それぞれの件数です。
 
-通常のリスト機能はローカルHTMLでも利用できます。フローティング表示で使っている Document Picture-in-Picture API は、対応ブラウザーの **安全なコンテキスト（HTTPS）** が必要です。この機能を使う場合は GitHub Pages 版などを利用してください。
+ZIP版は展開して `index.html` を開いてください。通常のリスト機能はオフラインで使えます。フローティング表示には対応ブラウザーと安全なコンテキストが必要です。GitHub Pages版で利用できます。
+
+保存先の容量や権限の問題で追加に失敗した場合、URLとメモは入力欄に残ります。一括削除で保存できなかった項目はリストに残るので、設定を確認して再試行してください。
 
 ## 参照先を編集する
 
@@ -97,7 +101,7 @@ temporary-links-v1
 
 ## フローティング表示
 
-安全なコンテキストで `window.documentPictureInPicture` が利用できる場合、**フローティング表示** から使用中の項目だけを小さな常時手前ウィンドウに出せます。
+安全なコンテキストで `window.documentPictureInPicture` が利用できる場合、リストの **その他 → フローティング表示** から使用中の項目だけを小さな常時手前ウィンドウに出せます。
 
 フローティング側では次の操作ができます。
 
@@ -108,7 +112,7 @@ temporary-links-v1
 - 削除する
 - URL / パスを「このタブを閉じるまで」で追加する
 
-APIが利用できない環境ではボタンを無効化し、通常のリスト機能はそのまま使えます。
+フローティング表示の項目は対応環境でのみ表示されます。
 
 ## プライバシーとオフライン動作
 
@@ -118,27 +122,20 @@ HTMLには `connect-src 'none'` を含む Content Security Policy を設定し�
 
 ブラウザープロファイルを共用している場合、同じプロファイルを使う他の人からローカル保存内容を見られる可能性があります。暗号化された秘密情報の保管用途には使わないでください。
 
-## リポジトリ構成
+## 開発と配布
 
-```text
-htmlapps-temporary-links/
-├── index.html                 # GitHub Pages ルート用リダイレクト
-├── temporary-links.html       # アプリ本体・単一HTML配布物
-├── README.md
-├── README.ja.md
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-├── LICENSE
-└── assets/
-    └── social-preview.png
+アプリの編集元は `src/index.template.html`、バージョンは `app.config.json`、アイコンは `assets/favicon.svg` です。Windowsでは `build-standalone.bat`、PowerShellでは次のコマンドでビルドと検証ができます。動作テストにはNode.js 24を使います。
+
+```powershell
+./build-standalone.ps1
+./scripts/check-repository.ps1
 ```
 
-既存の幅560px以下のスマートフォン表示では情報フッターだけを非表示にし、入力・絞り込み・項目操作・使い方は引き続き利用できます。
+ビルドすると `dist/index.html`（通常版）、`dist/index.self-extract.html`（自己展開版）、直接ダウンロード用の `temporary-links.html` が生成されます。自己展開版にはgzip展開に対応したブラウザーが必要です。最新版の配布物は [GitHub Releases](https://github.com/ttomohisa/htmlapps-temporary-links/releases) から取得できます。
+
+同じリポジトリのPRでは自動テストとCloudflareプレビューを実行します。リリース用PRでバージョンを上げてmainにマージすると、検証後にタグとGitHub Releaseを自動作成します。[アプリ仕様](APP_SPEC.md) · [公開・ビルドの構成](docs/ARCHITECTURE.md) · [オフライン確認](VERIFY_OFFLINE.md)
 
 ## 開発時の確認
-
-このアプリにビルド工程はありません。公開前に以下を確認します。
 
 1. `node --test` を実行（Node.js 24、依存追加なし）。インラインスクリプト、編集、保存範囲、入力検証、IME変換中のEnterを、DOM／ストレージ／PiP／ダウンロードのテスト用代替で確認し、モーダル表示時のスクロールCSSと装飾用の盾アイコンもソース上で確認します。実ブラウザーでの確認は別途必要です。
 2. CDNや実行時ネットワーク依存がないこと
@@ -151,8 +148,4 @@ htmlapps-temporary-links/
 
 ## ライセンス
 
-MIT License。詳細は [LICENSE](LICENSE) を参照してください。
-
-## バージョン表記
-
-従来の `v1.0` 表示と変更履歴の `1.0` は `1.0.0` として扱い、今回のパッチは `v1.0.5` です。ビルド工程のない単一HTML構成はそのままです。言語切替の表示は **EN / JA** に統一し、切替先の説明とツールチップは現在の言語に合わせます。**完全ローカル処理** はアプリ内の処理を表し、保存したWebリンクを開く操作ではそのサイトへ移動します。
+MIT License。[LICENSE](LICENSE) と [第三者表記](THIRD_PARTY_NOTICES.md) を参照してください。

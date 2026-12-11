@@ -2,3 +2,9 @@
 Thumbs.db
 *.tmp
 *.log
+
+dist/*
+!dist/.gitkeep
+node_modules/
+test-results/
+release/

@@ -1,0 +1,105 @@
+name: Publish standalone release
+on:
+  push:
+    branches: [main]
+    paths: [app.config.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read the release version
+        id: version
+        shell: python
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          def parts(value):
+              if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", value, re.ASCII):
+                  raise ValueError("Expected a stable version")
+              return tuple(map(int, value.split(".")))
+
+          current = json.loads(Path("app.config.json").read_text())["version"]
+          version = parts(current)
+          publish = True
+          if os.environ["GITHUB_EVENT_NAME"] == "push":
+              old = subprocess.check_output(["git", "show", os.environ["BEFORE"] + ":app.config.json"])
+              previous = parts(json.loads(old)["version"])
+              if version < previous:
+                  raise ValueError("Release versions must increase")
+              publish = version > previous
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"publish={str(publish).lower()}\ntag=v{current}", file=output)
+
+  validate:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    uses: ./.github/workflows/build-standalone.yml
+
+  publish:
+    needs: [version, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-${{ needs.version.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: standalone-release-${{ github.sha }}
+          path: release
+      - name: Publish the tested files on an immutable version tag
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          python ../scripts/package-release.py --verify
+          stem="htmlapps-temporary-links-$TAG"
+          assets=("$stem.html" "$stem.self-extract.html" "$stem.zip" SHA256SUMS.txt)
+          state=$(gh release view "$TAG" --json isDraft,targetCommitish 2>/dev/null || true)
+          if [[ -n "$state" && $(jq -r .isDraft <<< "$state") == false ]]; then
+            if [[ $(git rev-parse "refs/tags/$TAG^{commit}") != "$GITHUB_SHA" ]]; then
+              echo "::error::$TAG is already published from a different commit."
+              exit 1
+            fi
+            echo "$TAG is already published."
+            exit 0
+          fi
+          if [[ -n "$state" && $(jq -r .targetCommitish <<< "$state") != "$GITHUB_SHA" ]]; then
+            echo "::error::The existing draft belongs to another revision."
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            [[ $(git rev-parse "refs/tags/$TAG^{commit}") == "$GITHUB_SHA" ]]
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          if [[ -z "$state" ]]; then
+            gh release create "$TAG" --verify-tag --target "$GITHUB_SHA" --draft --title "Temporary Links $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
+          gh release edit "$TAG" --draft=false --latest

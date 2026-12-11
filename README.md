@@ -10,10 +10,10 @@ Temporary Links is intentionally not a permanent bookmark manager. It is a tempo
 
 ## Demo
 
-After publishing this repository with GitHub Pages:
-
 - [htmlapps-temporary-links](https://ttomohisa.github.io/htmlapps-temporary-links/)
-- Available at [temporary-links.html](https://ttomohisa.github.io/htmlapps-temporary-links/temporary-links.html) .
+- Available at [temporary-links.html](https://ttomohisa.github.io/htmlapps-temporary-links/temporary-links.html).
+
+Open **How to use & notes** → **About this app** for the version, build time (UTC) and license details. The desktop footer shows the version, license and GitHub link.
 
 ## Highlights
 
@@ -37,13 +37,15 @@ After publishing this repository with GitHub Pages:
 
 ## Quick start
 
-1. Download `temporary-links.html`.
+1. Download the readable HTML from [GitHub Releases](https://github.com/ttomohisa/htmlapps-temporary-links/releases/latest) or use the checked-in `temporary-links.html`.
 2. Open it in a modern browser, or use the GitHub Pages version.
 3. Paste a web URL or local file path.
 4. Optionally add a note and choose how long to keep it.
-5. Select **Add**.
+5. Select **Add**. The **Active** and **All** filters show their item counts.
 
-Core list features work as a local HTML file. The floating window uses the Document Picture-in-Picture API, which requires a supported **secure context (HTTPS)**. For that feature, use the GitHub Pages version or another supported HTTPS host.
+For the ZIP download, extract it and open `index.html`. Core list features work offline. The floating window requires a supported browser and a secure context, such as the GitHub Pages site.
+
+If adding fails because browser storage is full or blocked, the URL and note stay in the form. After a bulk deletion, items that could not be removed stay in the list so you can retry.
 
 ## Editing a reference
 
@@ -100,7 +102,7 @@ Legacy entries whose `expiresAt` value is `session` are automatically moved to t
 
 ## Floating window
 
-When `window.documentPictureInPicture` is available in a secure context, **Floating window** opens a compact always-on-top view containing active items.
+When `window.documentPictureInPicture` is available in a secure context, **More → Floating window** opens a compact always-on-top view containing active items.
 
 The floating view can:
 
@@ -111,7 +113,7 @@ The floating view can:
 - remove items
 - add a URL or path as a tab-session item
 
-If the API is unavailable, the button is disabled and the normal list remains fully usable.
+The menu shows the floating-window action only when the browser supports it.
 
 ## Privacy and offline behavior
 
@@ -121,31 +123,20 @@ The HTML includes a restrictive Content Security Policy with `connect-src 'none'
 
 Be aware that browser-local storage can be read by other people using the same browser profile. Do not use Temporary Links as an encrypted secret store.
 
-## Repository structure
+## Development and distribution
 
-```text
-htmlapps-temporary-links/
-├── index.html                 # GitHub Pages root redirect
-├── temporary-links.html       # The app; self-contained distribution
-├── README.md
-├── README.ja.md
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-├── LICENSE
-└── assets/
-    └── social-preview.png
+Edit `src/index.template.html` for the app, `app.config.json` for the version, and `assets/favicon.svg` for its icon. On Windows, run `build-standalone.bat`, or use PowerShell as shown below. The behavior tests use Node.js 24.
+
+```powershell
+./build-standalone.ps1
+./scripts/check-repository.ps1
 ```
 
-## Release version
+The build writes the readable `dist/index.html`, the gzip self-extracting `dist/index.self-extract.html`, and the directly downloadable `temporary-links.html`. The compact version needs a browser with gzip DecompressionStream support. Published downloads are available from [GitHub Releases](https://github.com/ttomohisa/htmlapps-temporary-links/releases).
 
-The earlier `v1.0` badge and changelog release are treated as `1.0.0`; this patch is `v1.0.5`. The app remains a single maintained HTML file with no build step. Its **Fully local processing** badge describes in-app processing; opening a saved web link still navigates to that destination.
-
-The informational footer is hidden at the existing 560 px smartphone breakpoint; input, filtering, item actions and Help remain available.
+Same-repository PRs run app tests and the Cloudflare preview workflow. Merging a version increase into main builds and verifies the files before creating a version tag and GitHub Release. [App specification](APP_SPEC.md) · [Build and deployment](docs/ARCHITECTURE.md) · [Offline checks](VERIFY_OFFLINE.md)
 
 ## Development checks
-
-The app intentionally has no build step. Before publishing changes:
 
 1. Run `node --test` (Node.js 24, no dependencies). This checks the inline script, editing, export scope, validation and composition-Enter guards with controlled DOM/storage/PiP/download doubles, plus modal-scroll CSS and decorative-shield source contracts; it does not replace native browser testing.
 2. Verify there are no runtime CDN or network dependencies.
@@ -158,7 +149,7 @@ The app intentionally has no build step. Before publishing changes:
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Catalog metadata
 

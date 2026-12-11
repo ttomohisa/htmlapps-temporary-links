@@ -67,7 +67,7 @@ function launch({ clipboard = {}, downloadThrows = false, onDownload = () => {},
 
   const pip = { document: makeDocument(), closed: false, addEventListener() {}, setTimeout() { return 1; } };
   const documentPictureInPicture = { requestWindow: async () => pip };
-  const window = { documentPictureInPicture, localStorage: local, sessionStorage: tab, isSecureContext: false, setTimeout: (callback) => { scheduled.push(callback); return scheduled.length; } };
+  const window = { addEventListener() {}, documentPictureInPicture, localStorage: local, sessionStorage: tab, isSecureContext: false, setTimeout: (callback) => { scheduled.push(callback); return scheduled.length; } };
   const context = vm.createContext({ document, window, documentPictureInPicture, navigator: { language: 'en', clipboard }, Blob: CaptureBlob, URL: CaptureURL, Intl, Date, setTimeout: () => 1, clearTimeout() {}, confirm: () => true });
   const exposed = source.replace(/\}\)\(\);\s*$/, `globalThis.app = { expiry, isExpired, expiryLabel, exportMarkdown, openFloating, copyText, clearDone, clearExpired, clearAll, mainAdd, toggleLanguage, addItem, findItem, allItems, activeItems, getVisibleItems, itemCard, markdownFor, classify, canonical, titleFor, localPath, parentPath, openEdit, saveEdit, bindListEvents, setView(f, q = '') { filter = f; query = q; }, setPip(p) { pipWindow = p; }, render, translations }; })();`);
   vm.runInContext(exposed, context);
@@ -277,6 +277,18 @@ for (const event of [{ key: 'Enter', isComposing: true }, { key: 'Enter', keyCod
   });
 }
 
+test('floating action follows browser capability and secure context after rendering', () => {
+  const h = launch();
+  const button = h.document.querySelector('#pipButton');
+  assert.equal(button.hidden, true);
+  h.window.isSecureContext = true;
+  h.app.render();
+  assert.equal(button.hidden, false);
+  h.window.documentPictureInPicture = {};
+  h.app.toggleLanguage();
+  assert.equal(button.hidden, true);
+});
+
 test('floating-window Add uses the same composition guard and still adds normally to the session', async () => {
   const h = launch(); h.window.isSecureContext = true; await h.app.openFloating();
   const input = h.pip.document.querySelector('#pipUrl'); input.value = '/資料.txt';
@@ -329,15 +341,12 @@ test('scope and preview remain coherent after adding and clearing records repeat
   }
 });
 
-test('distribution stays a single self-contained app and CI discovers the whole test suite', () => {
+test('distribution stays self-contained and the Pages root opens the named app', () => {
   const path = require('node:path');
   const root = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(root, /location\.replace\('temporary-links\.html'\)/);
   assert.match(root, /content="0;url=temporary-links\.html"/);
   assert.match(html, /connect-src 'none'/); assert.doesNotMatch(html, /<script[^>]+src=/);
-  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/preview.yml'), 'utf8');
-  assert.match(workflow, /run: node --test\s*\n/);
-  assert.match(workflow, /Copy-Item -LiteralPath "\.\/temporary-links\.html" -Destination "\.\/preview-dist\/temporary-links\.html"/);
 });
 
 test('hidden accessible description never claims a non-empty or all-items export is empty', () => {
@@ -386,7 +395,7 @@ for (const stage of ['Blob', 'createObjectURL', 'createElement', 'href', 'downlo
 
 
 // Removing target attributes, localizing EN/JA itself, resetting state on language
-// changes, or reverting the single patch release must fail these regressions.
+// changes must fail these regressions.
 test('header uses stable EN/JA targets and localized target, privacy and Help text', () => {
   const h = launch();
   const language = h.document.querySelector('#languageButton');
@@ -436,9 +445,16 @@ test('language roundtrip preserves saved references, edit/add drafts, view and e
   }
 });
 
-test('single-file release advances to the modal-scroll patch', () => {
-  assert.equal(html.match(/class="version-badge">([^<]+)<\/span>/)?.[1], 'v1.0.5');
-  assert.match(source, /const VERSION = '1\.0\.5';/);
+test('the app name is the only page heading and the lead switches languages', () => {
+  assert.equal((html.match(/<h1\b/g) || []).length, 1);
+  assert.match(html, /<header[^>]*>[\s\S]*?<h1 class="brand-name">Temporary Links<\/h1>/);
+  const header = html.match(/<header\b[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /v\d+\.\d+\.\d+/);
+  const h = launch();
+  const lead = h.document.querySelectorAll('[data-i18n]').find(node => node.dataset.i18n === 'lead');
+  assert.equal(lead.textContent, 'Save links and file paths temporarily.');
+  h.document.querySelector('#languageButton').click();
+  assert.equal(lead.textContent, 'リンクやファイルパスを一時保存できます。');
 });
 
 test('Help omits layout implementation commentary in both languages', () => {
@@ -483,4 +499,63 @@ test('privacy badge describes the local processing boundary in both languages', 
   assert.equal(badge.textContent, 'Fully local processing');
   h.document.querySelector('#languageButton').click();
   assert.equal(badge.textContent, '完全ローカル処理');
+});
+
+test('a rejected Add keeps the form and allows retry without a phantom item', () => {
+  for (const retention of ['session', 'keep']) {
+    const h = launch();
+    const owner = retention === 'session' ? h.tab : h.local;
+    h.document.querySelector('#urlInput').value = '/draft.txt';
+    h.document.querySelector('#noteInput').value = 'keep this';
+    h.document.querySelector('#retentionSelect').value = retention;
+    owner.fail = true;
+    h.app.mainAdd();
+    assert.equal(h.app.allItems().length, 0);
+    assert.equal(h.document.querySelector('#urlInput').value, '/draft.txt');
+    assert.equal(h.document.querySelector('#noteInput').value, 'keep this');
+    assert.equal(h.document.querySelector('#toast').textContent, h.app.translations.en.storageFailed);
+    owner.fail = false;
+    h.app.mainAdd();
+    assert.equal(h.app.allItems().length, 1);
+    assert.equal(h.document.querySelector('#urlInput').value, '');
+  }
+});
+
+test('a blocked store keeps its rows on completion, removal and bulk deletion', () => {
+  const h = launch({persistent:[item('saved')], session:[item('tab', {expiresAt:'session'})]});
+  h.local.fail = true;
+  h.action('saved', 'done');
+  assert.equal(h.app.findItem('saved').done, false);
+  h.action('saved', 'remove');
+  assert.equal(h.app.findItem('saved').id, 'saved');
+  h.app.clearAll();
+  assert.deepEqual(h.readSession(), []);
+  assert.deepEqual(plain(h.app.allItems()), h.read());
+  assert.equal(h.read().length, 1);
+  assert.equal(h.document.querySelector('#toast').textContent, h.app.translations.en.storageFailed);
+  h.local.fail = false;
+  h.app.clearAll();
+  assert.deepEqual(h.read(), []);
+});
+
+test('legacy migration preserves the only copy on a write failure and retries on reload', () => {
+  for (const blocked of ['session', 'persistent']) {
+    const old = item('legacy', {expiresAt:'session'});
+    const local = storage({[PERSISTENT]: JSON.stringify([old])});
+    const tab = storage({});
+    (blocked === 'session' ? tab : local).fail = true;
+    const h = launch({local, tab});
+    assert.deepEqual(h.read(), [old]);
+    assert.deepEqual(plain(h.app.allItems()), [old]);
+    tab.fail = false;
+    local.fail = false;
+    const retry = launch({local, tab});
+    assert.deepEqual(retry.readSession(), [old]);
+    assert.deepEqual(retry.read(), []);
+  }
+});
+
+test('an unknown saved language falls back to the browser language', () => {
+  const h = launch({local:storage({'temporary-links-language':'invalid'})});
+  assert.equal(h.document.documentElement.lang, 'en');
 });

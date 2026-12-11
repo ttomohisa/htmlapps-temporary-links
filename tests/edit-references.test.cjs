@@ -46,7 +46,7 @@ function makeDocument() {
 }
 function launch({ persistent = [], session = [], local = storage({ [PERSISTENT]: JSON.stringify(persistent) }), tab = storage({ [SESSION]: JSON.stringify(session) }) } = {}) {
   const document = makeDocument();
-  const window = { localStorage: local, sessionStorage: tab, isSecureContext: false, setTimeout: () => 1 };
+  const window = { addEventListener() {}, localStorage: local, sessionStorage: tab, isSecureContext: false, setTimeout: () => 1 };
   const context = vm.createContext({ document, window, navigator: { language: 'en' }, URL, Intl, Date, setTimeout: () => 1, clearTimeout() {}, confirm: () => true });
   const exposed = source.replace(/\}\)\(\);\s*$/, `globalThis.app = { addItem, findItem, allItems, activeItems, getVisibleItems, itemCard, markdownFor, classify, canonical, titleFor, localPath, parentPath, openEdit, saveEdit, bindListEvents, setView(f, q = '') { filter = f; query = q; }, setPip(p) { pipWindow = p; }, render, translations }; })();`);
   vm.runInContext(exposed, context);
