@@ -2,8 +2,14 @@
 
 PR builds run with a read-only token, no Cloudflare secrets, and no persisted checkout credentials. A default-branch workflow validates the source run, repository, open PR, current head SHA, and named artifact before deploying static files on a fresh runner. Artifact code, npm settings, and Wrangler configuration are never executed by the deployment job. The selective MT wrapper, where required, comes from the immutable trusted workflow revision.
 
-Chromium tests run against the locally built HTML in the read-only build job. After deployment, a separate read-only job checks the public preview URL over HTTP. A separate trusted job reports their result on the PR commit. Preview configuration changes take effect after merge into the default branch. Cleanup uses the trusted base workflow and never checks out PR content. Cloudflare secrets must remain scoped to the least privileges required; repository writers can change workflows, so this separation does not replace branch protection or review.
+Chromium tests run against the locally built HTML in the read-only build job. After deployment, a separate read-only job exercises the public preview in three browsers. A separate trusted job reports their result on the PR commit. Preview configuration changes take effect after merge into the default branch. Cleanup uses the trusted base workflow and never checks out PR content. Cloudflare secrets must remain scoped to the least privileges required; repository writers can change workflows, so this separation does not replace branch protection or review.
 
 No Codex Security scan or paid scanning workflow is introduced.
 
-A same-repository PR closure starts **Signal PR preview cleanup**, which has no credentials and does not check out source. **Cleanup PR preview** runs from the default branch and confirms the linked PR is closed and targets `main` before deleting its worker preview. If the close signal was missed or could not resolve a unique PR, run **Cleanup PR preview** from `main` with the closed PR number.
+## Public browser checks
+
+The trusted read-only check compares the served HTML with the SHA-256 of the uploaded document. Chromium, Firefox and WebKit use fresh profiles at 320, 390 and 1360 px to check Japanese and English, opening and closing Help, horizontal overflow, browser errors and unexpected network requests. See **PR preview browser tests** on the PR head commit and the linked Actions run. Failed browser cases save available screenshots for seven days. Trusted workflow changes apply to subsequent PRs after landing on the default branch.
+
+## Close and retry
+
+A same-repository PR closure triggers **PR preview closed** without credentials or checkout. **Cleanup PR preview** runs from the default branch. It verifies the PR, repository, base branch and head or merge commit, waits for the per-PR deployment queue, then checks the PR again before deleting only its preview. For an earlier missed event, select **Cleanup PR preview → Run workflow** on main and enter the closed PR number. Allow time for the original URL to return HTTP 404.
