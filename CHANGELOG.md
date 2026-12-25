@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- PCのフッターに版と本体ライセンスを表示。ヘルプ末尾から版、ソースコードの入手先、ライセンス原文をオフラインで確認できるようにしました。
+- 公開ビルド情報をコピーするボタンを追加。クリップボードが使えない場合は手動でコピーできます。
+
 ## 1.1.0 - 2026-12-11
 
 - Flatten the phone form and list, put Paste beside the URL, and show counts on the filters. Move the floating-window action into More on supported browsers.

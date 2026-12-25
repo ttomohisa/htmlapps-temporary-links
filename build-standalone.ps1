@@ -41,6 +41,7 @@ if (Test-Path -LiteralPath $download) {
   }
 }
 $html = $html.Replace('__BUILT_AT_UTC__', $builtAt)
+$html = & (Join-Path $Root 'scripts/expand-app-info.ps1') -Template $html -Timestamp ($builtAt.Replace(' UTC','Z').Replace(' ','T'))
 $dist = Join-Path $root 'dist'
 [void][IO.Directory]::CreateDirectory($dist)
 $readable = Join-Path $dist 'index.html'
